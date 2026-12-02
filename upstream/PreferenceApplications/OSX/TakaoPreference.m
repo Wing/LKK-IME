@@ -10,6 +10,7 @@ file for terms.
 #import "TakaoGeneric.h"
 #import "TakaoGlobal.h"
 #import "../../Loaders/OSX-IMK/LKKBrandAppearance.h"
+#import "LKKFeaturePreferences.h"
 
 @implementation TakaoPreference
 
@@ -77,26 +78,29 @@ file for terms.
     NSArray *children = [[_generalView subviews] copy];
     if (!flipped) for (NSView *child in children) {
         NSRect childFrame = [child frame];
-        childFrame.origin.y += 60;
+        childFrame.origin.y += 102;
         [child setFrame:childFrame];
     }
     [children release];
-    [_generalView setFrameSize:NSMakeSize(frame.size.width, frame.size.height + 60)];
+    [_generalView setFrameSize:NSMakeSize(frame.size.width, frame.size.height + 102)];
     CGFloat y = flipped ? frame.size.height : 0;
-    NSBox *separator = [[[NSBox alloc] initWithFrame:NSMakeRect(20, y + (flipped ? 0 : 59), frame.size.width - 40, 1)] autorelease];
+    NSBox *separator = [[[NSBox alloc] initWithFrame:NSMakeRect(20, y + (flipped ? 0 : 101), frame.size.width - 40, 1)] autorelease];
     [separator setBoxType:NSBoxSeparator];
     [_generalView addSubview:separator];
     NSTextField *label = [NSTextField labelWithString:LFLSTR(@"Logo Appearance")];
-    [label setFrame:NSMakeRect(20, y+20, 125, 21)];
+    [label setFrame:NSMakeRect(20, y+62, 125, 21)];
     [_generalView addSubview:label];
-    _brandModePicker = [[[NSPopUpButton alloc] initWithFrame:NSMakeRect(148, y+16, 220, 29) pullsDown:NO] autorelease];
+    _brandModePicker = [[[NSPopUpButton alloc] initWithFrame:NSMakeRect(148, y+58, 220, 29) pullsDown:NO] autorelease];
     [_brandModePicker addItemsWithTitles:@[LFLSTR(@"Follow System"), LFLSTR(@"Always Angel"), LFLSTR(@"Always Devil")]];
     [_brandModePicker setTarget:self];
     [_brandModePicker setAction:@selector(changeBrandMode:)];
     [_generalView addSubview:_brandModePicker];
-    _brandPreview = [[[NSImageView alloc] initWithFrame:NSMakeRect(frame.size.width - 65, y+8, 44, 44)] autorelease];
+    _brandPreview = [[[NSImageView alloc] initWithFrame:NSMakeRect(frame.size.width - 65, y+50, 44, 44)] autorelease];
     [_brandPreview setImageScaling:NSImageScaleProportionallyUpOrDown];
     [_generalView addSubview:_brandPreview];
+    NSButton *advanced = [NSButton buttonWithTitle:LFLSTR(@"Advanced features…") target:self action:@selector(showAdvancedFeatures:)];
+    [advanced setFrame:NSMakeRect(148,y+12,220,30)];
+    [_generalView addSubview:advanced];
     [_generalView setAutoresizesSubviews:autoresize];
     [self refreshBrandAppearance:nil];
 }

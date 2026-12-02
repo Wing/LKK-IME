@@ -56,6 +56,7 @@ YKAFOneKeyContext::YKAFOneKeyContext(YKAFOneKey* module)
 	: m_module(module)
 	, m_oneKeyData(0)
 	, m_loggingUserInput(false)
+    , m_emojiPanelMode(0)
 {
 }
 
@@ -68,6 +69,8 @@ YKAFOneKeyContext::~YKAFOneKeyContext()
 
 void YKAFOneKeyContext::clear(OVLoaderService* loaderService)
 {
+    m_emojiPanelMode = 0;
+    m_emojiValues.clear();
     m_loggingUserInput = false;
     m_invokingFeature = 0;
     m_loggingText.clear();
@@ -76,6 +79,35 @@ void YKAFOneKeyContext::clear(OVLoaderService* loaderService)
 	loaderService->setPrompt("");
 	loaderService->setPromptDescription("");
 	loaderService->setLog("");	    
+}
+
+bool YKAFOneKeyContext::showEmojiPanel(const string& request, bool groups, OVCandidateService* candidateService, OVLoaderService* loaderService)
+{
+    vector<string> *rows = static_cast<vector<string>*>(loaderService->loaderSpecificDataObjectForName(request));
+    clear(loaderService);
+    if (!rows || rows->empty()) {
+        delete rows;
+        loaderService->beep();
+        return true;
+    }
+    m_emojiPanelMode = request == "LKKQuickPhrases" ? 3 : (groups ? 1 : 2);
+    OVOneDimensionalCandidatePanel* panel = candidateService->useVerticalCandidatePanel();
+    OVCandidateList* list = panel->candidateList();
+    list->clear();
+    for (const string& row : *rows) {
+        size_t separator = request == "LKKQuickPhrases" ? string::npos : row.find('\t');
+        m_emojiValues.push_back(row.substr(0,separator));
+        list->addCandidate(separator == string::npos ? row : (groups ? row.substr(separator+1) : row.substr(0,separator)+"  "+row.substr(separator+1)));
+    }
+    delete rows;
+    panel->setCandidatesPerPage(10);
+    panel->setCandidateKeys("1234567890",loaderService);
+    panel->setNextPageKeys(panel->defaultNextPageKeys());
+    panel->setPreviousPageKeys(panel->defaultPreviousPageKeys());
+    panel->updateDisplay();
+    panel->show();
+    panel->yieldToCandidateEventHandler();
+    return true;
 }
 
 void YKAFOneKeyContext::startSession(OVLoaderService* loaderService)
@@ -286,6 +318,12 @@ bool YKAFOneKeyContext::handleKey(OVKey* key, OVTextBuffer* readingText, OVTextB
     }
 	
 	if (key->keyCode() == OVKeyCode::Return || key->keyCode() == OVKeyCode::Enter) {
+        if (m_invokingFeature && m_invokingFeature->stringValueForKey("Action") == "EmojiSearch") {
+            string query = m_loggingText;
+            readingText->clear();
+            composingText->clear();
+            return showEmojiPanel("LKKEmojiSearch:" + query, false, candidateService, loaderService);
+        }
 	    if (!m_loggingText.length()) {
             loaderService->notify(OKL::S("No query input, canceled"));
 	    }
@@ -323,6 +361,21 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
     readingText->updateDisplay();
     composingText->clear();
     composingText->updateDisplay();
+    if (m_emojiPanelMode) {
+        if (index >= m_emojiValues.size()) {
+            clear(loaderService);
+            return true;
+        }
+        string value = m_emojiValues[index];
+        if (m_emojiPanelMode == 1)
+            return showEmojiPanel("LKKEmojiGroup:" + value, false, candidateService, loaderService);
+        bool isEmoji = m_emojiPanelMode == 2;
+        clear(loaderService);
+        if (isEmoji) loaderService->loaderSpecificDataObjectForName("LKKEmojiSelected:" + value);
+        composingText->setText(value);
+        composingText->commit();
+        return true;
+    }
     
     // see if we need to log
     PVPlistValue* farray = m_oneKeyData->valueForKey("Features");
@@ -340,6 +393,10 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
         string action = m_invokingFeature->stringValueForKey("Action");
         if (action == "OpenSymbols") {
             loaderService->callLoaderFeature("LKKOpenSymbols", "");
+        } else if (action == "EmojiBrowse") {
+            return showEmojiPanel("LKKEmojiGroups", true, candidateService, loaderService);
+        } else if (action == "QuickPhrases") {
+            return showEmojiPanel("LKKQuickPhrases", false, candidateService, loaderService);
         } else if (action == "InsertText") {
             string value = m_invokingFeature->stringValueForKey("Text");
             if (!value.empty() && value.size() <= 4096) {

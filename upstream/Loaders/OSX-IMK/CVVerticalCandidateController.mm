@@ -3,6 +3,7 @@
 #import "CVVerticalCandidateController.h"
 #import "OpenVanillaController.h"
 #import "NSColor+LFColorExtensions.h"
+#import "LKKFeatureSettings.h"
 
 @implementation CVPageButton
 
@@ -134,6 +135,13 @@
 	_sending = NO;
 
     NSPoint newPosition = position;
+    BOOL light = LKKCandidateLight();
+    [_backgroundColor release];
+    [_foregroundColor release];
+    _backgroundColor = [(light ? [NSColor colorWithWhite:0.97 alpha:1] : [NSColor blackColor]) retain];
+    _foregroundColor = [(light ? [NSColor colorWithWhite:0.12 alpha:1] : [NSColor whiteColor]) retain];
+    [_pageIndicatorTextField setTextColor:_foregroundColor];
+    [_promptTextField setTextColor:_foregroundColor];
 
 	if (_candidateArray)
 		[_candidateArray removeAllObjects];
@@ -197,7 +205,7 @@
 		[d setValue:c forKey:@"candidate"];
 		NSImage *i = nil;
 		if (index == highlightedIndex && panel->isInControl()){
-			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:_highlightTextColor background:_backgroundColor];
+			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:_highlightTextColor background:[NSColor blackColor]];
 		}
 		else {
 			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:_foregroundColor background:_backgroundColor];

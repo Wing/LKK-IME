@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// Local catalog and usage counts. Never record search text or composed input.
+#ifndef LKK_EMOJI_CATALOG_H
+#define LKK_EMOJI_CATALOG_H
+#import <Cocoa/Cocoa.h>
+#import <CoreText/CoreText.h>
+
+static NSString *const LKKEmojiHistoryKey = @"LKKEmojiHistory";
+
+static NSArray *LKKEmojiCatalog(void) {
+    static NSArray *rows = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *path = [[NSBundle mainBundle] pathForResource:@"EmojiCatalog" ofType:@"json"];
+        NSData *data = path ? [NSData dataWithContentsOfFile:path] : nil;
+        id value = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+        rows = [([value isKindOfClass:[NSArray class]] ? value : @[]) retain];
+    });
+    return rows;
+}
+
+// A fully qualified sequence must shape to one real Apple Color Emoji glyph.
+// This excludes unsupported sequences that would render as separate characters.
+static BOOL LKKEmojiRenderable(NSString *emoji) {
+    static NSMutableDictionary *cache;
+    if (!cache) cache = [NSMutableDictionary new];
+    NSNumber *cached = [cache objectForKey:emoji];
+    if (cached) return [cached boolValue];
+    CTFontRef font = CTFontCreateWithName(CFSTR("Apple Color Emoji"), 16.0, NULL);
+    NSAttributedString *string = [[[NSAttributedString alloc] initWithString:emoji attributes:@{(NSString *)kCTFontAttributeName:(id)font}] autorelease];
+    CTLineRef line = CTLineCreateWithAttributedString((CFAttributedStringRef)string);
+    CFArrayRef runs = CTLineGetGlyphRuns(line);
+    BOOL supported = CTLineGetGlyphCount(line) == 1 && CFArrayGetCount(runs) == 1;
+    if (supported) {
+        CTRunRef run = (CTRunRef)CFArrayGetValueAtIndex(runs, 0);
+        CGGlyph glyph = 0;
+        CTRunGetGlyphs(run, CFRangeMake(0,1), &glyph);
+        CTFontRef runFont = (CTFontRef)CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName);
+        CFStringRef family = runFont ? CTFontCopyFamilyName(runFont) : NULL;
+        supported = glyph != 0 && family && CFStringCompare(family, CFSTR("Apple Color Emoji"), 0) == kCFCompareEqualTo;
+        if (family) CFRelease(family);
+    }
+    CFRelease(line);
+    CFRelease(font);
+    [cache setObject:@(supported) forKey:emoji];
+    return supported;
+}
+
+static NSArray *LKKEmojiGroups(void) {
+    return @[@"Smileys & Emotion", @"People & Body", @"Animals & Nature",
+             @"Food & Drink", @"Travel & Places", @"Activities", @"Objects",
+             @"Symbols", @"Flags"];
+}
+
+static NSDictionary *LKKEmojiHistory(void) {
+    id value = [[NSUserDefaults standardUserDefaults] objectForKey:LKKEmojiHistoryKey];
+    return [value isKindOfClass:[NSDictionary class]] ? value : @{};
+}
+
+static void LKKRememberEmoji(NSString *emoji) {
+    if (!emoji.length || !LKKEmojiRenderable(emoji)) return;
+    NSMutableDictionary *history = [NSMutableDictionary dictionaryWithDictionary:LKKEmojiHistory()];
+    NSDictionary *old = [history objectForKey:emoji];
+    [history setObject:@{@"count":@(MIN(9999, [[old objectForKey:@"count"] integerValue]+1)),
+                         @"last":@([[NSDate date] timeIntervalSince1970])} forKey:emoji];
+    if ([history count] > 500) {
+        NSArray *ordered = [[history allKeys] sortedArrayUsingComparator:^NSComparisonResult(id a, id b) {
+            return [[[history objectForKey:a] objectForKey:@"last"] compare:[[history objectForKey:b] objectForKey:@"last"]];
+        }];
+        [history removeObjectForKey:[ordered firstObject]];
+    }
+    [[NSUserDefaults standardUserDefaults] setObject:history forKey:LKKEmojiHistoryKey];
+}
+
+static NSArray *LKKEmojiSearchRows(NSArray *catalog, NSString *query, BOOL exact, NSString *group, NSDictionary *history) {
+    if (!query) query = @"";
+    query = [query stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([query length] > 128) return @[];
+    NSMutableArray *matches = [NSMutableArray array];
+    BOOL recent = [group isEqualToString:@"Recent"];
+    for (NSDictionary *row in catalog) {
+        NSString *emoji = [row objectForKey:@"emoji"];
+        NSDictionary *usage = [history objectForKey:emoji];
+        if (recent && !usage) continue;
+        if (group && !recent && ![[row objectForKey:@"group"] isEqualToString:group]) continue;
+        NSInteger match = query.length ? 0 : 1;
+        if (query.length) {
+            for (NSString *keyword in [row objectForKey:@"keywords"]) {
+                if ([keyword caseInsensitiveCompare:query] == NSOrderedSame) {
+                    match = MAX(match, [[row objectForKey:@"name"] isEqualToString:keyword] ? 3 : 2);
+                } else if (!exact && [keyword rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound) {
+                    match = MAX(match,1);
+                }
+            }
+        }
+        if (!match || !LKKEmojiRenderable(emoji)) continue;
+        [matches addObject:@{@"row":row, @"match":@(match),
+                             @"count":[usage objectForKey:@"count"] ?: @0,
+                             @"last":[usage objectForKey:@"last"] ?: @0}];
+    }
+    [matches sortUsingComparator:^NSComparisonResult(NSDictionary *a, NSDictionary *b) {
+        if (recent) {
+            NSComparisonResult order = [[b objectForKey:@"last"] compare:[a objectForKey:@"last"]];
+            if (order != NSOrderedSame) return order;
+        }
+        NSInteger arank = [[a objectForKey:@"match"] integerValue]*5 + MIN(50,[[a objectForKey:@"count"] integerValue]);
+        NSInteger brank = [[b objectForKey:@"match"] integerValue]*5 + MIN(50,[[b objectForKey:@"count"] integerValue]);
+        NSComparisonResult order = [@(brank) compare:@(arank)];
+        if (order == NSOrderedSame) order = [[b objectForKey:@"last"] compare:[a objectForKey:@"last"]];
+        // Sort is stable across equal scores using Unicode text as a final key.
+        if (order == NSOrderedSame) order = [[[a objectForKey:@"row"] objectForKey:@"emoji"] compare:[[b objectForKey:@"row"] objectForKey:@"emoji"]];
+        return order;
+    }];
+    NSMutableArray *result = [NSMutableArray array];
+    NSUInteger limit = exact ? 8 : 4500;
+    for (NSDictionary *match in matches) {
+        if (result.count >= limit) break;
+        [result addObject:[match objectForKey:@"row"]];
+    }
+    return result;
+}
+static NSArray *LKKEmojiSearch(NSString *query, BOOL exact, NSString *group) {
+    return LKKEmojiSearchRows(LKKEmojiCatalog(),query,exact,group,LKKEmojiHistory());
+}
+#endif

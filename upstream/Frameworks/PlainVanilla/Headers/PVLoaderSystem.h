@@ -932,8 +932,12 @@ namespace OpenVanilla {
             case PVCandidateState::CandidateChosen:
                 odpanel->stopControl();
                 m_focusedContext->candidateSelected(m_candidateService, odpanel->chosenCandidateString(), odpanel->chosenCandidateIndex(), m_readingText, m_composingText, loaderService);
-                odpanel->reset();
-                m_focusedContext = 0;                
+                // A local feature may open a second candidate page (e.g.
+                // Emoji category -> results) during candidateSelected.
+                if (!odpanel->isInControl()) {
+                    odpanel->reset();
+                    m_focusedContext = 0;
+                }
                 handled = true;
                 break;
 

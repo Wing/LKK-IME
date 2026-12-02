@@ -35,6 +35,8 @@ legacy learning caches are not decoded; valid plain phrases are imported.
 Readable cache entries are merged without replacing current preferences,
 and a local recovery export is made before import. Keep these files private.
 The original proprietary database is not supported for direct import.
+General → Advanced Features also offers a private local backup folder,
+on-demand backup, and restore of a selected export.
 
 ## Appearance and statistics
 
@@ -45,6 +47,24 @@ The macOS input source uses a fixed purple wing icon.
 
 Word Count is opt-in from the input menu. It stores aggregate character counts
 locally and refreshes while About is visible.
+
+## Emoji and advanced features
+
+In Smart Phonetic, complete a keyword and open its candidate list. Matching
+Emoji appear alongside the original text candidates; normal text is never
+automatically replaced. Repeated explicit Emoji selections improve local
+ranking. Suggestions can be disabled.
+
+One-Key offers Emoji search (type a Chinese or English keyword and press
+Enter after committing the query), categories, recent selections, and local
+quick phrases. Unicode Emoji 17.0 and CLDR 48 data are bundled, and only
+sequences that shape to a supported Apple Color Emoji glyph are offered.
+Search text is not stored.
+
+General → Advanced Features includes editable local snippets, custom and
+favorite symbols, background and font choices, configurable menu shortcuts,
+per-app layout/appearance/Emoji overrides, backups, and seven-day character
+count trends. Per-app profiles do not change the global input mode.
 
 ## Updates and support
 

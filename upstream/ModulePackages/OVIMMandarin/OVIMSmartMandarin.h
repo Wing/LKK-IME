@@ -311,6 +311,9 @@ namespace OpenVanilla {
 
         bool m_markMode;
         size_t m_markCursor;
+        // Visible candidates map back to the original Manjusri index.
+        vector<size_t> m_candidateIndexMap;
+        vector<string> m_emojiCandidates;
     };
     
     class OVIMSmartMandarin : public OVInputMethod {

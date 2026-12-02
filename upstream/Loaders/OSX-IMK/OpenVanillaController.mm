@@ -12,6 +12,7 @@
 #endif
 
 #import "LFUtilities.h"
+#import "LKKFeatureSettings.h"
 
 static OpenVanillaController* OVCActiveContext = nil;
 static id OVCActiveContextSender = nil;
@@ -237,6 +238,10 @@ static id OVCActiveContextSender = nil;
     [OpenVanillaLoader sharedLoader]->syncLoaderConfig();
 	OVKeyValueMap kvm = [OpenVanillaLoader sharedLoader]->configKeyValueMap();
 	string style = kvm.stringValueForKey("OneDimensionalCandidatePanelStyle");
+    NSDictionary *profile = LKKAppProfile([sender bundleIdentifier]);
+    NSString *styleOverride = [profile objectForKey:@"Style"];
+    if ([styleOverride isEqualToString:@"horizontal"] || [styleOverride isEqualToString:@"vertical"])
+        style = [styleOverride UTF8String];
 	if (OVWildcard::Match(style, "horizontal")) {
         _context->candidateService()->setOneDimensionalPanelVertical(false);
 	}
@@ -244,8 +249,10 @@ static id OVCActiveContextSender = nil;
         _context->candidateService()->setOneDimensionalPanelVertical(true);
 	}
     
-	if (kvm.hasKey("CandidateTextFontHeight")) {
-		float fontHeight = atof(kvm.stringValueForKey("CandidateTextFontHeight").c_str());
+	if (kvm.hasKey("CandidateTextFontHeight") || [profile objectForKey:@"FontSize"] || LKKFeatureValue(@"CandidateFontSize",nil)) {
+        NSNumber *fontOverride = [profile objectForKey:@"FontSize"];
+        if (![fontOverride isKindOfClass:[NSNumber class]] || [fontOverride integerValue] <= 0) fontOverride = LKKFeatureValue(@"CandidateFontSize",nil);
+		float fontHeight = fontOverride ? [fontOverride floatValue] : atof(kvm.stringValueForKey("CandidateTextFontHeight").c_str());
 		if (fontHeight < 16.0 || fontHeight > 96.0) {
 			fontHeight = 18.0;
 		}
@@ -752,6 +759,18 @@ static id OVCActiveContextSender = nil;
 		[OpenVanillaController handleLocalKeyString:@"`"];
 	}
 }
+- (void)emojiMenuAction:(NSMenuItem *)sender
+{
+    if (!OVCActiveContext || !OVCActiveContextSender) return;
+    [self onekeyAction:sender];
+    PVCandidateService *service = OVCActiveContext->_context->candidateService();
+    PVVerticalCandidatePanel *panel = service->accessVerticalCandidatePanel();
+    NSUInteger index = [[sender representedObject] unsignedIntegerValue];
+    NSString *expected = index == 1 ? LFLSTR(@"Emoji search") : LFLSTR(@"Emoji categories");
+    if (panel->isInControl() && panel->candidateList()->size() > index &&
+        panel->candidateList()->candidateAtIndex(index) == [expected UTF8String])
+        [OpenVanillaController handleLocalKeyString:index == 1 ? @"2" : @"3"];
+}
 - (void)symbolAction:(id)sender
 {
 	if ([[[[NSApp delegate] symbolController] window] isVisible]) {
@@ -886,12 +905,12 @@ static id OVCActiveContextSender = nil;
             [menuItem setState:NSOnState];
 
 		if (identifier == "OVOFFullWidthCharacter") {
-			[menuItem setKeyEquivalent:@" "];
+			[menuItem setKeyEquivalent:LKKShortcut(@"FullWidth",@" ")];
 			[menuItem setKeyEquivalentModifierMask: NSCommandKeyMask | NSShiftKeyMask];
 		}
 		
 		if (identifier == "OVOFHanConvert-TC2SC") {
-			[menuItem setKeyEquivalent:@"g"];
+			[menuItem setKeyEquivalent:LKKShortcut(@"Conversion",@"g")];
 			[menuItem setKeyEquivalentModifierMask: NSCommandKeyMask | NSControlKeyMask];
 		}
 		        
@@ -914,9 +933,16 @@ static id OVCActiveContextSender = nil;
 	[symbolMenuItem setTarget:self];
 	[symbolMenuItem setAction:@selector(symbolAction:)];
 	[symbolMenuItem setTitle:LFLSTR(@"Symbols")];
-	[symbolMenuItem setKeyEquivalent:@"."];
+	[symbolMenuItem setKeyEquivalent:LKKShortcut(@"Symbols",@".")];
 	[symbolMenuItem setKeyEquivalentModifierMask: NSCommandKeyMask | NSControlKeyMask];	
 	[menu addItem:symbolMenuItem];
+    for (NSArray *option in @[@[@"Emoji search",@"EmojiSearch",@"e",@1],@[@"Emoji categories",@"EmojiBrowse",@"b",@2]]) {
+        NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:LFLSTR([option objectAtIndex:0]) action:@selector(emojiMenuAction:) keyEquivalent:LKKShortcut([option objectAtIndex:1],[option objectAtIndex:2])] autorelease];
+        [item setKeyEquivalentModifierMask:NSCommandKeyMask|NSControlKeyMask];
+        [item setRepresentedObject:[option objectAtIndex:3]];
+        [item setTarget:self];
+        [menu addItem:item];
+    }
 	
 	NSMenuItem *helpMenuItem = [[[NSMenuItem alloc] init] autorelease];
 	[helpMenuItem setTarget:self];

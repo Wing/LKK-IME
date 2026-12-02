@@ -1,6 +1,8 @@
 // [AUTO_HEADER]
 
 #import "CVButtonViewController.h"
+#import "LKKFeatureSettings.h"
+#import "OpenVanillaLoader.h"
 #import "OpenVanillaController.h"
 
 @implementation CVButtonViewController
@@ -37,12 +39,28 @@
 			[button setBezelStyle:NSBezelStyleRounded];
 			[button setStringValue:symbol];
 			[button setTitle:symbol];
+            NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
+            NSMenuItem *favorite = [[[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"Toggle favorite",nil) action:@selector(toggleFavorite:) keyEquivalent:@""] autorelease];
+            [favorite setTarget:self];
+            [favorite setRepresentedObject:symbol];
+            [menu addItem:favorite];
+            [button setMenu:menu];
 			[_buttonArray addObject:button];
 			[_view addSubview:button];
 			i++;
 		}
 	}
 	return self;
+}
+- (void)toggleFavorite:(NSMenuItem *)item
+{
+    NSString *symbol = [item representedObject];
+    if (!symbol.length) return;
+    NSMutableArray *favorites = [NSMutableArray arrayWithArray:LKKFeatureList(@"FavoriteSymbols")];
+    if ([favorites containsObject:symbol]) [favorites removeObject:symbol];
+    else if (favorites.count < 300) [favorites addObject:symbol];
+    LKKSetFeatureValue(@"FavoriteSymbols",favorites);
+    dispatch_async(dispatch_get_main_queue(), ^{ [[OpenVanillaLoader sharedInstance] mergeCannedMessagesData]; });
 }
 - (NSView *)view
 {

@@ -196,6 +196,7 @@ namespace Manjusri {
         virtual void loadUserCandidateOverrideCache();
         virtual void saveUserCandidateOverrideCache(bool useTransaction = true);
         virtual bool saveUserBigramCacheAndCandidateOverrideCache(bool useTransaction = true, bool forced = false);
+        bool hasPendingUserLearning() const { return m_userLearningDirty; }
 
     protected:
         virtual double cachedMaxUnigramProbability();
@@ -208,6 +209,7 @@ namespace Manjusri {
         bool m_cfgCombineBigramQueryString;
         bool m_cfgUseUserBigramCache;
         bool m_cfgUseUserCandidateOverrideCache;
+        bool m_userLearningDirty;
         
         OVSQLiteStatement* m_selectBigram;
         OVSQLiteStatement* m_selectUnigram;
@@ -321,6 +323,8 @@ namespace Manjusri {
     {
         if (!m_cfgUseUserCandidateOverrideCache)
             return false;
+        if (!m_userLearningDirty && !forced)
+            return false;
 
         if (m_userCacheTimer.elapsedSeconds() < 3.5 && !forced)
             return false;
@@ -332,20 +336,30 @@ namespace Manjusri {
                 return false;
         }
 
-        saveUserBigramCache(false);
-        saveUserCandidateOverrideCache(false);
+        bool okay = m_connection->execute("DELETE FROM user_bigram_cache") == SQLITE_OK;
+        for (map<string, Bigram>::iterator it = m_userBigramCache.begin(); okay && it != m_userBigramCache.end(); ++it) {
+            const Bigram& b = it->second;
+            okay = m_connection->execute("INSERT INTO user_bigram_cache VALUES(%Q,%Q,%Q,%f)",b.queryString.c_str(),b.previous.c_str(),b.current.c_str(),b.probability) == SQLITE_OK;
+        }
+        if (okay) okay = m_connection->execute("DELETE FROM user_candidate_override_cache") == SQLITE_OK;
+        for (map<string, string>::iterator it = m_candidateOverrideCache.begin(); okay && it != m_candidateOverrideCache.end(); ++it)
+            okay = m_connection->execute("INSERT INTO user_candidate_override_cache VALUES(%Q,%Q)",it->first.c_str(),it->second.c_str()) == SQLITE_OK;
         
         if (useTransaction) {        
-            m_connection->execute("COMMIT");
+            if (!okay || m_connection->execute("COMMIT") != SQLITE_OK) {
+                m_connection->execute("ROLLBACK");
+                return false;
+            }
         }
-
-		return true;
+        if (okay) m_userLearningDirty = false;
+		return okay;
     }
 
     inline void LanguageModel::cacheUserBigram(const string& combinedQueryString, const string& previous, const string& current)
     {
         if (m_cfgUseUserBigramCache) {    
             m_userBigramCache.forcePush(combinedQueryString, Bigram(combinedQueryString, previous, current, cachedMaxUnigramProbability()));
+            m_userLearningDirty = true;
         }
     }    
     
@@ -353,14 +367,17 @@ namespace Manjusri {
     {
         if (m_cfgUseUserCandidateOverrideCache) {
             m_candidateOverrideCache.forcePush(qstring, current);
+            m_userLearningDirty = true;
         }
     }
     
     inline void LanguageModel::removeCachedSelection(const string& qstring)
     {
         if (m_cfgUseUserCandidateOverrideCache) {
-            if (m_candidateOverrideCache.find(qstring) != m_candidateOverrideCache.end())
+            if (m_candidateOverrideCache.find(qstring) != m_candidateOverrideCache.end()) {
                 m_candidateOverrideCache.removeKey(qstring);
+                m_userLearningDirty = true;
+            }
         }
     }
     
@@ -392,6 +409,7 @@ namespace Manjusri {
         , m_ownsDBConnection(ownsDBConnection)
         , m_cfgUseUserBigramCache(useUserBigramCache)
         , m_cfgUseUserCandidateOverrideCache(useUserCandidateOverrideCache)
+        , m_userLearningDirty(false)
         , m_unigramTableName("unigrams")
     {
         // see if table 'supplement.unigrams' exists
@@ -749,6 +767,7 @@ namespace Manjusri {
     inline void LanguageModel::flushUserCache()
     {
         m_userBigramCache.flush();
+        m_userLearningDirty = true;
         m_candidateOverrideCache.flush();
     }
 };

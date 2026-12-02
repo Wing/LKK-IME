@@ -4,6 +4,7 @@
 #import "CVTextDecoration.h"
 #import "CVHorizontalCandidateControl.h"
 #import "NSColor+LFColorExtensions.h"
+#import "LKKFeatureSettings.h"
 
 @implementation CVHorizontalCandidateCell
 
@@ -51,6 +52,8 @@
 }
 - (void)drawInteriorWithFrame:(NSRect)cellFrame inView:(NSView *)controlView
 {
+    BOOL light = LKKCandidateLight();
+    [_candidateAttributes setValue:(_isHighlighted || !light) ? [NSColor whiteColor] : [NSColor blackColor] forKey:NSForegroundColorAttributeName];
 	
 	if (_isHighlighted) {
 		NSColor *fromColor = [NSColor highlightGradientFromColor];
@@ -67,7 +70,7 @@
 	}
 	
 
-	NSImage *keyImage = [CVTextDecoration imageWithACharacterInACircle:_keyString foreground:[NSColor whiteColor] background:[NSColor blackColor]];
+	NSImage *keyImage = [CVTextDecoration imageWithACharacterInACircle:_keyString foreground:(light && !_isHighlighted ? [NSColor blackColor] : [NSColor whiteColor]) background:(light && !_isHighlighted ? [NSColor whiteColor] : [NSColor blackColor])];
 	NSRect imageRect = NSMakeRect(NSMinX(cellFrame) + 4.0, NSMinY(cellFrame) + (_fontHeight - 16.0) / 2 + 4.0, 16.0, 16.0);
 	[keyImage drawInRect:imageRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0];
 	NSRect candidateRect = NSMakeRect(NSMinX(cellFrame) + 24.0, NSMinY(cellFrame), cellFrame.size.width - 24.0, cellFrame.size.height);

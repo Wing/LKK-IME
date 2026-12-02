@@ -3,6 +3,7 @@
 #import "CVHorizontalCandidateController.h"
 #import "OpenVanillaController.h"
 #import "NSColor+LFColorExtensions.h"
+#import "LKKFeatureSettings.h"
 
 @implementation CVHorizontalCandidateController
 
@@ -86,6 +87,14 @@
         [[self window] orderOut:self];
 		return;
 	}
+    BOOL light = LKKCandidateLight();
+    [_backgroundColor release];
+    [_foregroundColor release];
+    _backgroundColor = [(light ? [NSColor colorWithWhite:0.97 alpha:1] : [NSColor blackColor]) retain];
+    _foregroundColor = [(light ? [NSColor colorWithWhite:0.12 alpha:1] : [NSColor whiteColor]) retain];
+    [_background setBackgroundFillColor:_backgroundColor];
+    [_background setBorderColor:_foregroundColor];
+    [_pageTextField setTextColor:_foregroundColor];
 
 	_sending = NO;
 

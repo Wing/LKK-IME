@@ -24,5 +24,15 @@ private, and never attach them to public issues.
 自訂詞與個人化學習資料保存在本機帳號。匯出檔及匯入前的復原備份可能包含個人資料，
 請妥善保管，不要附加到公開 Issue。
 
-Future emoji or opt-in AI features are not included in this policy or release;
-any future network-backed feature requires an explicit privacy review.
+Emoji lookup uses the bundled local catalog. The app stores only the selected
+Emoji, selection count and last-use time for ranking and recents; search
+queries and surrounding text are not recorded. User-defined snippets, favorite
+symbols, shortcut settings and explicitly chosen application bundle identifiers
+also stay on this Mac.
+
+Emoji 查詢使用本機資料；個人化排序僅保存選取的 Emoji、次數及最後使用時間，
+不保存搜尋文字或前後文。快速短語、符號收藏、快捷鍵及使用者明確選擇的
+應用程式識別名稱均留在本機。
+
+AI features are not included. Any future network-backed feature requires an
+explicit privacy review.

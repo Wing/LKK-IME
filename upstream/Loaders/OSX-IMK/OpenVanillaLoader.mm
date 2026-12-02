@@ -23,6 +23,8 @@
 #include <set>
 
 #import "LFUtilities.h"
+#import "LKKEmojiCatalog.h"
+#import "LKKFeatureSettings.h"
 
 NSString *CVLoaderUpdateCannedMessagesNotification = @"CVLoaderUpdateCannedMessagesNotification";
 
@@ -48,6 +50,45 @@ class CVLoaderHookedServiceDelegate : public PVLoaderHookedServiceDelegate {
 public:
 	virtual void* loaderSpecificDataObjectForName(const string& name)
 	{
+        if (name.compare(0, 17, "LKKEmojiSelected:") == 0) {
+            NSString *emoji = [NSString stringWithUTF8String:name.substr(17).c_str()];
+            if (emoji) LKKRememberEmoji(emoji);
+            return nullptr;
+        }
+        if (name == "LKKEmojiGroups") {
+            vector<string> *result = new vector<string>;
+            for (NSString *group in [@[@"Recent"] arrayByAddingObjectsFromArray:LKKEmojiGroups()]) {
+                NSString *label = [NSString stringWithFormat:@"%@\t%@",group,LFLSTR(group)];
+                result->push_back([label UTF8String]);
+            }
+            return result;
+        }
+        BOOL exact = name.compare(0, 19, "LKKEmojiCandidates:") == 0;
+        BOOL search = name.compare(0, 15, "LKKEmojiSearch:") == 0;
+        BOOL browse = name.compare(0, 14, "LKKEmojiGroup:") == 0;
+        if (exact || search || browse) {
+            NSString *argument = [NSString stringWithUTF8String:name.substr(exact ? 19 : (search ? 15 : 14)).c_str()];
+            vector<string> *result = new vector<string>;
+            if (!argument) return result;
+            if (exact && !LKKEmojiSuggestionsEnabled()) return result;
+            if (exact && !argument.length) return result;
+            for (NSDictionary *row in LKKEmojiSearch(browse ? @"" : argument, exact, browse ? argument : nil)) {
+                NSString *emoji = [row objectForKey:@"emoji"];
+                if (exact) result->push_back([emoji UTF8String]);
+                else {
+                    NSString *label = [NSString stringWithFormat:@"%@\t%@",emoji,[row objectForKey:@"name"]];
+                    result->push_back([label UTF8String]);
+                }
+            }
+            return result;
+        }
+        if (name == "LKKQuickPhrases") {
+            vector<string> *result = new vector<string>;
+            for (NSString *phrase in LKKFeatureList(@"QuickPhrases"))
+                if ([phrase isKindOfClass:[NSString class]] && phrase.length && phrase.length <= 512)
+                    result->push_back([phrase UTF8String]);
+            return result;
+        }
 		if (name == "OneKeyDataCopy") {
 			void *copy = 0;
 			
@@ -956,6 +997,13 @@ using namespace OpenVanilla;
         ];
         for (NSArray *category in categories)
             [_mergedCannedMessagesArray addObject:@{@"Name":[category objectAtIndex:0], @"IsSymbolButtonList":@"true", @"Buttons":[category objectAtIndex:1]}];
+        for (NSArray *entry in @[@[@"Favorite symbols",@"FavoriteSymbols"],@[@"Custom symbols",@"CustomSymbols"]]) {
+            NSArray *items = LKKFeatureList([entry objectAtIndex:1]);
+            if (items.count) [_mergedCannedMessagesArray addObject:@{@"Name":LFLSTR([entry objectAtIndex:0]),@"Messages":items}];
+        }
+        NSArray *quickPhrases = LKKFeatureList(@"QuickPhrases");
+        if (quickPhrases.count)
+            [_mergedCannedMessagesArray addObject:@{@"Name":LFLSTR(@"Quick phrases"),@"Messages":quickPhrases}];
 	
 	
 		string localDT = OVDateTimeHelper::LocalDateTimeString();
@@ -1053,6 +1101,14 @@ using namespace OpenVanilla;
 
 - (void)syncUserCannedMessages
 {
+    // The feature settings are shared with the Preferences helper.
+    static NSArray *lastLocalSettings = nil;
+    NSArray *localSettings = @[LKKFeatureList(@"FavoriteSymbols"), LKKFeatureList(@"CustomSymbols"), LKKFeatureList(@"QuickPhrases")];
+    BOOL localChanged = ![lastLocalSettings isEqualToArray:localSettings];
+    if (localChanged) {
+        [lastLocalSettings release];
+        lastLocalSettings = [localSettings copy];
+    }
 	string path = [self userFreeCannedMessagePath];
 	
 	if (!OVPathHelper::PathExists(path)) {
@@ -1071,7 +1127,7 @@ using namespace OpenVanilla;
 		}
 	}
 	
-	bool shouldMerge = false;
+	bool shouldMerge = localChanged;
 	OVFileTimestamp newTS = OVPathHelper::TimestampForPath(path);
 
 	if (newTS > *_userFreeCannedMessageFileTimestamp) {
@@ -1111,6 +1167,39 @@ using namespace OpenVanilla;
         symbols.setKeyValue("Action", "OpenSymbols");
         symbols.setKeyValue("IsVendorFeature", "true");
         features.addArrayElement(&symbols);
+        PVPlistValue searchFeature(PVPlistValue::Dictionary);
+        PVPlistValue searchTitles(PVPlistValue::Dictionary);
+        searchTitles.setKeyValue("en", "Emoji search");
+        searchTitles.setKeyValue("zh_TW", "Emoji 搜尋");
+        searchTitles.setKeyValue("zh_CN", "Emoji 搜索");
+        searchFeature.setKeyValue("Title", &searchTitles);
+        searchFeature.setKeyValue("Action", "EmojiSearch");
+        searchFeature.setKeyValue("RequiresInput", "true");
+        searchFeature.setKeyValue("IsVendorFeature", "true");
+        PVPlistValue hint(PVPlistValue::Dictionary);
+        hint.setKeyValue("en", "Type a keyword, then press Enter to search");
+        hint.setKeyValue("zh_TW", "輸入關鍵字，按 Enter 搜尋（Esc 取消）");
+        hint.setKeyValue("zh_CN", "输入关键词，按 Enter 搜索（Esc 取消）");
+        searchFeature.setKeyValue("InputPromptDescription", &hint);
+        features.addArrayElement(&searchFeature);
+        PVPlistValue browseFeature(PVPlistValue::Dictionary);
+        PVPlistValue browseTitles(PVPlistValue::Dictionary);
+        browseTitles.setKeyValue("en", "Emoji categories");
+        browseTitles.setKeyValue("zh_TW", "Emoji 分類");
+        browseTitles.setKeyValue("zh_CN", "Emoji 分类");
+        browseFeature.setKeyValue("Title", &browseTitles);
+        browseFeature.setKeyValue("Action", "EmojiBrowse");
+        browseFeature.setKeyValue("IsVendorFeature", "true");
+        features.addArrayElement(&browseFeature);
+        PVPlistValue phrasesFeature(PVPlistValue::Dictionary);
+        PVPlistValue phrasesTitles(PVPlistValue::Dictionary);
+        phrasesTitles.setKeyValue("en","Quick phrases");
+        phrasesTitles.setKeyValue("zh_TW","快速短語");
+        phrasesTitles.setKeyValue("zh_CN","快速短语");
+        phrasesFeature.setKeyValue("Title",&phrasesTitles);
+        phrasesFeature.setKeyValue("Action","QuickPhrases");
+        phrasesFeature.setKeyValue("IsVendorFeature","true");
+        features.addArrayElement(&phrasesFeature);
 
         // Optional user snippets may only insert literal local text.
         PVPlistValue *userFeatures = _userOneKeyPlist->rootDictionary()->valueForKey("Features");

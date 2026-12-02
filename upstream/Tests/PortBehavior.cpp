@@ -4,12 +4,40 @@
 #include <PlainVanilla/PlainVanilla.h>
 #include "OVIMMandarinPackage.h"
 #include "OVIMGenericPackage.h"
+#include "YKAFOneKeyPackage.h"
 #include "BPMFUserPhraseHelper.h"
 #include <memory>
 #include <stdexcept>
 
 using namespace OpenVanilla;
 
+class TestEmojiHook : public PVLoaderHookedServiceDelegate {
+public:
+    bool selected = false;
+    void* loaderSpecificDataObjectForName(const std::string& name) override {
+        if (name == "LKKEmojiCandidates:你好")
+            return new std::vector<std::string>{"💜"};
+        if (name == "LKKEmojiSelected:💜") selected = true;
+        if (name == "LKKEmojiGroups") return new std::vector<std::string>{"Smileys & Emotion\t表情"};
+        if (name == "LKKEmojiGroup:Smileys & Emotion" || name == "LKKEmojiSearch:你好")
+            return new std::vector<std::string>{"💜\t紫色愛心"};
+        if (name == "OneKeyDataCopy") {
+            auto* data = new PVPlistValue(PVPlistValue::Dictionary);
+            PVPlistValue features(PVPlistValue::Array);
+            for (const auto& action : {"EmojiBrowse","EmojiSearch"}) {
+                PVPlistValue feature(PVPlistValue::Dictionary);
+                feature.setKeyValue("Title",action);
+                feature.setKeyValue("Action",action);
+                feature.setKeyValue("IsVendorFeature","true");
+                if (std::string(action)=="EmojiSearch") feature.setKeyValue("RequiresInput","true");
+                features.addArrayElement(&feature);
+            }
+            data->setKeyValue("Features",&features);
+            return data;
+        }
+        return nullptr;
+    }
+};
 class TestPolicy : public PVLoaderPolicy {
     std::string root;
 public:
@@ -115,6 +143,9 @@ int main(int argc, char** argv) {
         auto* generic = new OVIMGenericPackage;
         require(generic->initialize(&paths, &service), "Generic package failed");
         packages.addInitializedPackage("OVIMGenericPackage", generic);
+        auto* oneKey = new YKAFOneKeyPackage;
+        require(oneKey->initialize(&paths,&service),"One-Key package failed");
+        packages.addInitializedPackage("YKAFOneKeyPackage",oneKey);
         PVLoader loader(&policy, &service, {&packages});
         for (const auto* id : {"SmartMandarin", "TraditionalMandarin", "Generic-cj-cin", "Generic-simplex-cin"})
             require(!loader.isFailedModule(id), "An input mode failed to initialize");
@@ -126,6 +157,25 @@ int main(int argc, char** argv) {
         require(press(*context, OVKeyCode::Return), "Return not handled");
         require(context->composingText()->composedCommittedText() == "你好", "Commit failed");
         context->composingText()->finishCommit();
+
+        // The added suggestion must not alter native candidates or retain
+        // any surrounding text: it is available only for a whole keyword.
+        TestEmojiHook emojiHook;
+        service.setHookedServiceDelegate(&emojiHook);
+        for (char key : std::string("su3cl3")) require(press(*context,key), "Emoji keyword typing failed");
+        require(press(*context,OVKeyCode::Down), "Emoji candidate opening failed");
+        auto* emojiPanel = context->candidateService()->accessVerticalCandidatePanel();
+        require(emojiPanel->isInControl(), "Emoji candidate panel unavailable");
+        size_t emojiIndex = emojiPanel->candidateList()->size();
+        for (size_t i=0;i<emojiPanel->candidateList()->size();i++)
+            if (emojiPanel->candidateList()->candidateAtIndex(i) == "💜") { emojiIndex=i; break; }
+        require(emojiIndex < emojiPanel->currentPageCandidateCount(), "Emoji should be accessible on the first page");
+        emojiPanel->setHighlightIndex(emojiIndex);
+        require(press(*context,OVKeyCode::Return), "Emoji candidate selection failed");
+        require(emojiHook.selected && context->composingText()->composedCommittedText()=="💜", "Emoji must commit exactly the selected sequence");
+        context->composingText()->finishCommit();
+        context->clear();
+        service.setHookedServiceDelegate(nullptr);
 
         for (char key : std::string("g4")) require(press(*context, key), "Bopomofo key not handled");
         require(press(*context, OVKeyCode::Down), "Candidate key not handled");
@@ -170,6 +220,30 @@ int main(int argc, char** argv) {
         }
         testPhraseRoundTrip(argv[2]);
         testLearningAndContext(argv[1]);
+        service.setHookedServiceDelegate(&emojiHook);
+        loader.setPrimaryInputMethod("SmartMandarin");
+        if (!loader.isAroundFilterActivated("OneKey")) loader.toggleAroundFilter("OneKey");
+        context.reset(loader.createContext());
+        context->activate();
+        require(press(*context,'`'),"One-Key menu failed");
+        auto* browse = context->candidateService()->accessVerticalCandidatePanel();
+        require(browse->isInControl(),"One-Key menu missing");
+        require(press(*context,'1') && browse->isInControl(),"Emoji categories must retain candidate control");
+        require(press(*context,'1') && browse->isInControl(),"Emoji category must open results");
+        require(press(*context,'1'),"Emoji result selection failed");
+        require(context->composingText()->composedCommittedText()=="💜","Emoji browse commit mismatch");
+        context->composingText()->finishCommit();
+        context->clear();
+        require(press(*context,'`') && press(*context,'2'),"Emoji query entry failed");
+        for (char key : std::string("su3cl3")) require(press(*context,key),"Emoji query Bopomofo failed");
+        require(press(*context,OVKeyCode::Return),"Emoji query text commit failed");
+        require(press(*context,OVKeyCode::Return),"Emoji query search failed");
+        require(browse->isInControl() && press(*context,'1'),"Emoji search results unavailable");
+        require(context->composingText()->composedCommittedText()=="💜","Emoji search commit mismatch");
+        context->deactivate();
+        context.reset();
+        service.setHookedServiceDelegate(nullptr);
+        std::cout << "PASS: One-Key Emoji browse and Traditional Chinese search through the original candidate panel\n";
         std::cout << "PASS: original four input modes, commit, cross-page selection, full-width punctuation and user phrase round trip\n";
         return 0;
     } catch (const std::exception& error) {

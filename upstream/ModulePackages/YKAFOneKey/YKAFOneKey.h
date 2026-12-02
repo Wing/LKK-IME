@@ -44,6 +44,9 @@ namespace OpenVanilla {
         PVPlistValue* m_invokingFeature;
         string m_loggingText;
         size_t m_loggingTextCursor;
+        int m_emojiPanelMode;
+        vector<string> m_emojiValues;
+        bool showEmojiPanel(const string& request, bool groups, OVCandidateService* candidateService, OVLoaderService* loaderService);
         
         size_t featureCount();
         const string localizedFeatureTitleAtIndex(size_t index);

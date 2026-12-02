@@ -16,7 +16,7 @@ Evaluate ranking against a reproducible, synthetic Traditional Chinese corpus.
 Phrase-derived context estimates supplement the original engine's local
 personalization; a measured licensed corpus may improve quality later.
 
-## Emoji (planned, not implemented)
+## Emoji (development implementation)
 
 Two complementary modes: contextual emoji candidates alongside normal words,
 and a user-invoked searchable/category picker in One-Key. Use pinned Unicode
@@ -24,11 +24,14 @@ emoji and CLDR Traditional Chinese annotations, handle variation selectors,
 ZWJ sequences and skin-tone variants, and filter or annotate unsupported
 sequences according to the macOS rendering capability. Rank normal text first
 by default; explicit repeated emoji choices may affect local ranking.
-All data and recents remain local.
+All data and recents remain local. The initial implementation uses paginated
+native candidate lists for keyword and category selection; a graphical grid
+is a potential later extension.
 
 ## Long-term ideas / 長期構想
 
-- More candidate themes, shortcuts, symbol favorites and local quick phrases.
+- Refine candidate themes, shortcuts, symbol favorites and local quick phrases
+  through user feedback.
 - Optional local prediction model only if measurable benefit outweighs memory,
   latency and power costs.
 - Opt-in AI assistant (BYOK or local model), separate from typing. Only

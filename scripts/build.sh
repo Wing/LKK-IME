@@ -10,11 +10,12 @@ STAGE=$(mktemp -d "${TMPDIR:-/tmp}/lkk-ime.XXXXXX")
 ditto upstream "$STAGE/upstream"
 SRC="$STAGE/upstream"
 PRODUCTS="$STAGE/build/Release64"
-FLAGS=(-project "$SRC/Takao.xcodeproj" -configuration Release64 -sdk macosx ARCHS=arm64 ONLY_ACTIVE_ARCH=YES MACOSX_DEPLOYMENT_TARGET=26.0 CODE_SIGNING_ALLOWED=NO CLANG_CXX_LANGUAGE_STANDARD=c++11 GCC_PRECOMPILE_PREFIX_HEADER=NO GCC_PREFIX_HEADER= DEBUG_INFORMATION_FORMAT=dwarf "SYMROOT=$STAGE/build" "OBJROOT=$STAGE/build/Intermediates" 'OTHER_CPLUSPLUSFLAGS=$(inherited) -include unistd.h -UOVIMSMARTMANDARIN_USE_SQLITE_CRYPTO -UOVLOADER_USE_SQLITE_CRYPTO -USQLITE_HAS_CODEC')
+FLAGS=(-project "$SRC/Takao.xcodeproj" -configuration Release64 -sdk macosx ARCHS=arm64 ONLY_ACTIVE_ARCH=YES MACOSX_DEPLOYMENT_TARGET=26.0 CODE_SIGNING_ALLOWED=NO CLANG_CXX_LANGUAGE_STANDARD=c++11 GCC_PRECOMPILE_PREFIX_HEADER=NO GCC_PREFIX_HEADER= DEBUG_INFORMATION_FORMAT=dwarf "SYMROOT=$STAGE/build" "OBJROOT=$STAGE/build/Intermediates" 'OTHER_CPLUSPLUSFLAGS=$(inherited) -include unistd.h -UOVIMSMARTMANDARIN_USE_SQLITE_CRYPTO -UOVLOADER_USE_SQLITE_CRYPTO -USQLITE_HAS_CODEC' 'OTHER_LDFLAGS=$(inherited) -framework CoreText')
 xcodebuild "${FLAGS[@]}" -target 'OpenVanilla (Library)' -target 'Formosa (Library)' build > build/build.log 2>&1 || { tail -100 build/build.log; exit 1; }
 xcrun clang++ -arch arm64 -std=c++11 -Wno-parentheses -I"$SRC/Frameworks/Formosa/Headers" "$SRC/Distributions/Takao/DatabaseCooker/EncodeStandardLayout.cpp" "$PRODUCTS/libFormosa.a" "$PRODUCTS/libOpenVanilla.a" -o build/encode-readings
 python3 scripts/fetch-data.py
 python3 scripts/build-model.py
+python3 scripts/build-emoji.py
 (cd data/opencc && shasum -a 256 -c SHA256SUMS)
 COOKER="$SRC/Distributions/Takao/DatabaseCooker"
 mkdir -p "$SRC/Distributions/Takao/CookedDatabase"
@@ -23,9 +24,10 @@ python3 "$COOKER/BuildPhraseConversion.py" "$ROOT/data/opencc" "$SRC/ModulePacka
 xcodebuild "${FLAGS[@]}" -target 'Takao (Loader OSX-IMK)' build >> build/build.log 2>&1 || { tail -100 build/build.log; exit 1; }
 APP="$PRODUCTS/LKK.app"
 bash scripts/brand-assets.sh "$APP"
+cp build/EmojiCatalog.json "$APP/Contents/Resources/"
 # Do not distribute the unused retired web dictionary resources.
 rm -rf "$APP/Contents/Resources/DictionaryWindow.nib" "$APP/Contents/Resources/WebUI"
-xcrun clang++ -arch arm64 -std=c++11 -Wno-parentheses -include unistd.h -F"$PRODUCTS" -I"$SRC/Frameworks/Formosa/Headers" -I"$SRC/Frameworks/Manjusri/Headers" -I"$SRC/ModulePackages/OVIMMandarin" -I"$SRC/ModulePackages/OVIMGeneric" "$SRC/Tests/PortBehavior.cpp" "$PRODUCTS/libTakaoModulePackages.a" "$PRODUCTS/libPlainVanilla.a" "$PRODUCTS/libOpenVanilla.a" "$PRODUCTS/libKeyring.a" -framework Foundation -lsqlite3 -lz -o build/port-behavior-test
+xcrun clang++ -arch arm64 -std=c++11 -Wno-parentheses -include unistd.h -F"$PRODUCTS" -I"$SRC/Frameworks/Formosa/Headers" -I"$SRC/Frameworks/Manjusri/Headers" -I"$SRC/ModulePackages/OVIMMandarin" -I"$SRC/ModulePackages/OVIMGeneric" -I"$SRC/ModulePackages/YKAFOneKey" "$SRC/Tests/PortBehavior.cpp" "$PRODUCTS/libTakaoModulePackages.a" "$PRODUCTS/libPlainVanilla.a" "$PRODUCTS/libOpenVanilla.a" "$PRODUCTS/libKeyring.a" -framework Foundation -lsqlite3 -lz -o build/port-behavior-test
 TEST_DIR=$(mktemp -d "$STAGE/test.XXXXXX")
 cp "$SRC/Distributions/Takao/CookedDatabase/KeyKey.db" "$TEST_DIR/model.db"
 build/port-behavior-test "$TEST_DIR/model.db" "$TEST_DIR"
@@ -35,11 +37,14 @@ xcrun clang -arch arm64 -fblocks -framework Cocoa "$ROOT/upstream/Tests/BrandApp
 build/brand-appearance-test
 xcrun clang++ -arch arm64 -std=c++11 -include unistd.h -F"$PRODUCTS" -I"$SRC/ModulePackages/YKAFWordCount" "$SRC/Tests/WordCountTest.cpp" "$SRC/ModulePackages/YKAFWordCount/YKAFWordCount.cpp" "$PRODUCTS/libPlainVanilla.a" "$PRODUCTS/libOpenVanilla.a" -framework Foundation -lsqlite3 -lz -o build/word-count-test
 build/word-count-test
+xcrun clang -arch arm64 -fblocks -framework Cocoa -framework CoreText "$ROOT/upstream/Tests/EmojiCatalogTest.m" -o build/emoji-catalog-test
+build/emoji-catalog-test "$ROOT/build/EmojiCatalog.json"
 mkdir -p "$APP/Contents/Resources/Licenses"
 cp LICENSE "$APP/Contents/Resources/"
 cp docs/THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"
 cp docs/PRIVACY.md "$APP/Contents/Resources/"
 cp Licenses/* "$APP/Contents/Resources/Licenses/"
+cp build/emoji-data/Unicode-3.0.txt "$APP/Contents/Resources/Licenses/"
 cp "$SRC/COPYING" "$APP/Contents/Resources/Licenses/UPSTREAM-COPYING.txt"
 # Do not distribute workspace-specific Dropbox metadata.
 while IFS= read -r -d '' entry; do

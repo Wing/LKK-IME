@@ -96,7 +96,7 @@ void OVIMSmartMandarinContext::stopSession(OVLoaderService* loaderService)
     bench.start();
     
 //    loaderService->logger(OVIMMANDARIN_IDENTIFIER) << "Saves user bigram/candidate override caches" << endl;
-	if (m_module->m_LM->saveUserBigramCacheAndCandidateOverrideCache()) {
+	if (m_module->m_LM->hasPendingUserLearning() && m_module->m_LM->saveUserBigramCacheAndCandidateOverrideCache(true,true)) {
 		// loaderService->logger(OVIMMANDARIN_IDENTIFIER) << "Cache written to disk" << endl;
 	}
 
@@ -106,6 +106,8 @@ void OVIMSmartMandarinContext::stopSession(OVLoaderService* loaderService)
 
 void OVIMSmartMandarinContext::clear(OVLoaderService* loaderService)
 {
+    m_candidateIndexMap.clear();
+    m_emojiCandidates.clear();
     // OV's default implementation of clear is startSession + stopSession, which in our case will be very slow, so the cut.
 
     m_BPMFReading.setKeyboardLayout(currentKeyboardLayout());
@@ -428,6 +430,27 @@ CallForthCandidateWindow:
                         candidateCursor++;
 
                     vector<string> candidates = m_manjusri.collectCandidates(candidateCursor, m_module->m_cfgCandidateCursorAtEndOfTargetBlock);
+                    m_candidateIndexMap.clear();
+                    m_emojiCandidates.clear();
+                    for (size_t i=0; i<candidates.size(); ++i) m_candidateIndexMap.push_back(i);
+                    // Only suggest replacement for the entire current composition.
+                    // A mid-sentence candidate can never discard surrounding text.
+                    string composed = m_manjusri.composedString();
+                    if (m_cursor == m_manjusri.cursorRightBound() && composed.size() <= 48 &&
+                        find(candidates.begin(), candidates.end(), composed) != candidates.end()) {
+                        vector<string> *emoji = static_cast<vector<string>*>(loaderService->loaderSpecificDataObjectForName("LKKEmojiCandidates:" + composed));
+                        if (emoji) {
+                            size_t insertAt = min((size_t)3, candidates.size());
+                            for (const string& item : *emoji) {
+                                if (find(candidates.begin(), candidates.end(), item) != candidates.end()) continue;
+                                candidates.insert(candidates.begin()+insertAt, item);
+                                m_candidateIndexMap.insert(m_candidateIndexMap.begin()+insertAt, (size_t)-1);
+                                m_emojiCandidates.push_back(item);
+                                ++insertAt;
+                            }
+                            delete emoji;
+                        }
+                    }
                     
                     if (candidates.size() < 2) {
                         loaderService->beep();                    
@@ -800,10 +823,30 @@ CallForthCandidateWindow:
 
 void OVIMSmartMandarinContext::candidateCanceled(OVCandidateService* candidateService, OVTextBuffer* readingText, OVTextBuffer* composingText, OVLoaderService* loaderService)
 {
+    m_candidateIndexMap.clear();
+    m_emojiCandidates.clear();
 }
 
 bool OVIMSmartMandarinContext::candidateSelected(OVCandidateService* candidateService, const string& text, size_t index, OVTextBuffer* readingText, OVTextBuffer* composingText, OVLoaderService* loaderService)
 {
+    if (index < m_candidateIndexMap.size()) {
+        size_t original = m_candidateIndexMap[index];
+        if (original == (size_t)-1 && find(m_emojiCandidates.begin(), m_emojiCandidates.end(), text) != m_emojiCandidates.end()) {
+            loaderService->loaderSpecificDataObjectForName("LKKEmojiSelected:" + text);
+            clear(loaderService);
+            readingText->clear();
+            readingText->updateDisplay();
+            composingText->clear();
+            composingText->setText(text);
+            composingText->commit();
+            m_candidateIndexMap.clear();
+            m_emojiCandidates.clear();
+            return true;
+        }
+        if (original != (size_t)-1) index = original;
+    }
+    m_candidateIndexMap.clear();
+    m_emojiCandidates.clear();
     size_t newCursorPosition = m_manjusri.chooseCandidate(index);
     composingText->setText(m_manjusri.composedString());
 
