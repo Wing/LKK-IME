@@ -2,6 +2,7 @@
 
 #import <Cocoa/Cocoa.h>
 #import "TakaoWordCount.h"
+@class WKWebView;
 
 @interface CVAboutController : NSWindowController
 {
@@ -9,7 +10,11 @@
 	BOOL init;
 	TakaoWordCount *_wordCountController;
 	NSSize defaultWindowSize;
+    WKWebView *_brandView;
+    NSTimer *_countTimer;
 }
+
+- (void)refreshBrandAppearance;
 
 #pragma mark Interface Builder actions
 

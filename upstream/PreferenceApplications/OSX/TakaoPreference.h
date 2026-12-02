@@ -49,6 +49,9 @@ static NSString *PluginToolbarItemIdentifier				= @"Plugins";
 	IBOutlet id _takaoGlobalController;
 	IBOutlet id _takaoLoadedModuleController;
 	NSImage *_defaultApplicationImage;
+    NSPopUpButton *_brandModePicker;
+    NSImageView *_brandPreview;
+    BOOL _brandObserving;
 
 	BOOL _hasGenericInputMethods;
 	BOOL _hasLoadedModules;

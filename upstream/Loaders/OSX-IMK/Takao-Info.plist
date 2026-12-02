@@ -9,21 +9,21 @@
 	<key>CFBundleIconFile</key>
 	<string>LKK</string>
 	<key>CFBundleIdentifier</key>
-	<string>io.github.wing.lkkime</string>
+	<string>io.github.wing.inputmethod.LKK</string>
 	<key>CFBundleName</key>
 	<string>${PRODUCT_NAME}</string>	
 	<key>CFBundleDisplayName</key>
-	<string>LKK-IME</string>
+	<string>LKK 輸入法</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleVersion</key>
-    <string>0.1.1</string>
+    <string>0.1.7</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.1</string>
+	<string>0.1.7</string>
 	<key>InputMethodConnectionName</key>
-	<string>LKKIME_1_Connection</string>
+	<string>LKK_Connection</string>
 	<key>InputMethodServerControllerClass</key>
 	<string>OpenVanillaController</string>
 	<key>InputMethodServerDelegateClass</key>
@@ -33,22 +33,23 @@
 	<key>LSHasLocalizedDisplayName</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>All Rights Reserved.</string>
+	<string>LKK · BSD-3-Clause</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>TISInputSourceID</key>
-	<string>io.github.wing.lkkime</string>
+	<string>io.github.wing.inputmethod.LKK</string>
 	<key>TISIntendedLanguage</key>
 	<string>zh-Hant</string>
+	<key>TISParticipatesInTouchBar</key>
+	<false/>
 	<key>tsInputMethodCharacterRepertoireKey</key>
 	<array>
 		<string>Hant</string>
-		<string>Hans</string>
 	</array>
 	<key>tsInputMethodIconFileKey</key>
-	<string>LKK16.icns</string>
+	<string>LKKMenu-015.icns</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 </dict>

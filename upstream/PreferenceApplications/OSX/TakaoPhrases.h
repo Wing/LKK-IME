@@ -48,13 +48,13 @@ enum transaction_type
 - (IBAction)importDatabase:(id)sender;
 /*!
 	@method exportDatabaseToDotMac:
-	@abstract Exports the user phrase database to a text file and then uploads it to the iDisk service of MobileMe
+	@abstract Retired compatibility action (no operation).
 	@param sender The sender object.
 */
 - (IBAction)exportDatabaseToDotMac:(id)sender;
 /*!
 	@method importDatabaseFromDotMac:
-	@abstract Downloads user phrase database as a text file from the iDisk service of MobileMe and then performs import.
+	@abstract Retired compatibility action (no operation).
 	@param sender The sender object.
 */
 - (IBAction)importDatabaseFromDotMac:(id)sender;

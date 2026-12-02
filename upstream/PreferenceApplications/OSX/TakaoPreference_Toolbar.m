@@ -8,6 +8,7 @@ file for terms.
 //  TakaoPreference
 //
 #import "TakaoPreference.h"
+#import "../../Loaders/OSX-IMK/LKKBrandAppearance.h"
 
 @implementation TakaoPreference (Toolbar)
 
@@ -66,49 +67,49 @@ file for terms.
 	NSToolbarItem *item = [[[NSToolbarItem alloc] initWithItemIdentifier:identifier] autorelease];
 	if ([identifier isEqualToString:GeneralToolbarItemIdentifier]) {
 		[item setLabel:LFLSTR(GeneralToolbarItemIdentifier)];
-		[item setImage:[NSImage imageNamed:@"general"]];	
+		[item setImage:LKKToolbarSymbol(@"gearshape", [item label])];
 		[item setTarget:self];
 		[item setAction:@selector(toggleActivePreferenceView:)];
 	}
 	else if ([identifier isEqualToString:PhoneticToolbarItemIdentifier]) {
 		[item setLabel:LFLSTR(PhoneticToolbarItemIdentifier)];
-		[item setImage:[NSImage imageNamed:@"phonetic"]];
+		[item setImage:LKKToolbarSymbol(@"character.bubble", [item label])];
 		[item setTarget:self];
 		[item setAction:@selector(toggleActivePreferenceView:)];
 	}
 	else if ([identifier isEqualToString:CangjieToolbarItemIdentifier]) {
 		[item setLabel:LFLSTR(CangjieToolbarItemIdentifier)];
-		[item setImage:[NSImage imageNamed:@"cangjie"]];
+		[item setImage:LKKToolbarSymbol(@"keyboard", [item label])];
 		[item setTarget:self];
 		[item setAction:@selector(toggleActivePreferenceView:)];
 	}
 	else if ([identifier isEqualToString:SimplexToolbarItemIdentifier]) {
 		[item setLabel:LFLSTR(SimplexToolbarItemIdentifier)];
-		[item setImage:[NSImage imageNamed:@"simplex"]];
+		[item setImage:LKKToolbarSymbol(@"square.grid.2x2", [item label])];
 		[item setTarget:self];
 		[item setAction:@selector(toggleActivePreferenceView:)];
 	}
 	else if ([identifier isEqualToString:GenericToolbarItemIdentifier]) {
 		[item setLabel:LFLSTR(GenericToolbarItemIdentifier)];
-		[item setImage:[NSImage imageNamed:@"generic"]];
+		[item setImage:LKKToolbarSymbol(@"keyboard.badge.ellipsis", [item label])];
 		[item setTarget:self];
 		[item setAction:@selector(toggleActivePreferenceView:)];		
 	}
 	else if ([identifier isEqualToString:PluginToolbarItemIdentifier]) {
 		[item setLabel:LFLSTR(PluginToolbarItemIdentifier)];
-		[item setImage:[NSImage imageNamed:@"plugin"]];
+		[item setImage:LKKToolbarSymbol(@"puzzlepiece.extension", [item label])];
 		[item setTarget:self];
 		[item setAction:@selector(toggleActivePreferenceView:)];		
 	}	
 	else if ([identifier isEqualToString:PhraseToolbarItemIdentifier]) {
 		[item setLabel:LFLSTR(PhraseToolbarItemIdentifier)];
-		[item setImage:[NSImage imageNamed:@"phrase"]];
+		[item setImage:LKKToolbarSymbol(@"text.book.closed", [item label])];
 		[item setTarget:self];
 		[item setAction:@selector(toggleActivePreferenceView:)];
 	}
 	else if ([identifier isEqualToString:UpdateToolbarItemIdentifier]) {
 		[item setLabel:LFLSTR(UpdateToolbarItemIdentifier)];
-		[item setImage:[NSImage imageNamed:@"update"]];
+		[item setImage:LKKToolbarSymbol(@"arrow.down.circle", [item label])];
 		[item setTarget:self];
 		[item setAction:@selector(toggleActivePreferenceView:)];
 	}

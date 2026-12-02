@@ -114,6 +114,7 @@
 - (IBAction)toggleSymbol:(id)sender
 {
 	int selectedIndex = [_popUpButton indexOfItem:[_popUpButton selectedItem]];
+    if (selectedIndex < 0 || (NSUInteger)selectedIndex >= [_viewArray count]) return;
 	id item = [_viewArray objectAtIndex:selectedIndex];
 	NSView *view = [item view];
 	[self toggleActiveView:view];

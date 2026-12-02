@@ -652,19 +652,15 @@ static id OVCActiveContextSender = nil;
 				[CVNotifyController notify:messgae];
 			}
 		}
-		if (loaderService->dicitonaryKeyword().size()) {
-			NSString *keyword = [NSString stringWithUTF8String:loaderService->dicitonaryKeyword().c_str()];
-			[[appDelegate dictionaryController] search:keyword];
-            // NSLog(@"Search Dictionary");
-		}
+        // Legacy dictionary requests are intentionally ignored.
 
 		if (loaderService->loaderFeatureKey().length()) {
 			string key = loaderService->loaderFeatureKey();
 			string value = loaderService->loaderFeatureValue();
 			
-			if (key == "SendTrackerRequest") {
-				// Legacy tracking is not supported.
-			}
+			if (key == "LKKOpenSymbols") {
+                [[appDelegate symbolController] show:self];
+            }
 		}
 		
 		// Legacy network-backed services must not transmit composed text.
@@ -866,7 +862,7 @@ static id OVCActiveContextSender = nil;
     		[menuItem setAction:@selector(toggleAroundFilterAction:)];
     		[menuItem setRepresentedObject:[NSString stringWithUTF8String:identifier.c_str()]];
 		}
-		[menuItem setTitle:[NSString stringWithUTF8String:localizedName.c_str()]];		
+		[menuItem setTitle:LFLSTR([NSString stringWithUTF8String:localizedName.c_str()])];
 		[menu addItem:menuItem];
     }
     
@@ -902,7 +898,7 @@ static id OVCActiveContextSender = nil;
         [menuItem setTarget:self];
         [menuItem setAction:@selector(toggleOutputFilterAction:)];
         [menuItem setRepresentedObject:[NSString stringWithUTF8String:identifier.c_str()]];
-        [menuItem setTitle:[NSString stringWithUTF8String:localizedName.c_str()]];
+        [menuItem setTitle:LFLSTR([NSString stringWithUTF8String:localizedName.c_str()])];
         [menu addItem:menuItem];
     }
 

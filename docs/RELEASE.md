@@ -1,0 +1,22 @@
+# Release process / 發行程序
+
+The public source tree contains no signing keys, certificates with private
+keys, Apple credentials or developer-account secrets.
+
+1. Build and run the isolated tests with `bash scripts/build.sh`.
+2. With a personal Apple Developer Program account, generate Developer ID
+   Application and Developer ID Installer identities in Keychain.
+3. Create a local notarytool Keychain profile. Run `bash scripts/release.sh`
+   with `LKK_APPLICATION_IDENTITY`, `LKK_INSTALLER_IDENTITY`, and
+   `LKK_NOTARY_PROFILE` set to the local identity and profile names.
+   The script signs nested code and app with hardened runtime and secure
+   timestamps, signs the installer, submits to Apple, staples and verifies.
+   It does not publish files or credentials.
+4. Test the signed installer on a clean system and through an existing
+   installation. Confirm input source registration and user data preservation.
+5. Publish the verified package, release notes and SHA-256; update
+   `version.json` only after the matching release asset is available.
+
+The existing manifest intentionally identifies the latest downloadable
+release, not the development version. Do not advertise a new manifest
+until the matching immutable asset is published.

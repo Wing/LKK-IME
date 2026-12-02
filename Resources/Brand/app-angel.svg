@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 180 180">
+<title>LKK Swift Ink app icon</title>
+<defs><linearGradient id="background" x2="1" y2="1"><stop stop-color="#FCF8FF"/><stop offset=".62" stop-color="#E6D7FA"/><stop offset="1" stop-color="#C5A9EF"/></linearGradient></defs>
+<rect width="180" height="180" rx="40" fill="url(#background)"/><rect x="3" y="3" width="174" height="174" rx="37" fill="none" stroke="#FFF" stroke-opacity=".8" stroke-width="1.6"/>
+<g transform="translate(15 21) scale(1.07142857)"><g color="#6941C6"><path d="M24 94 C46 82 62 90 76 98 C86 104 78 112 89 114 C104 117 118 105 128 101" stroke="currentColor" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M26 88C36 63 60 37 90 23l39-16c-13 16-27 21-43 29L62 49c10-3 19-5 29-10l31-14c-12 18-28 25-50 33L51 70c14-3 20-5 31-10l27-11c-10 16-28 26-46 31-12 4-24 10-37 8z" fill="currentColor"/><path d="M30 86C47 62 70 47 103 31M38 81c12-7 22-9 42-18" fill="none" stroke="#F7EFFF" stroke-width="2.7" stroke-linecap="round"/><path d="M24 94C38 69 55 52 91 32" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" fill="none"/></g></g>
+</svg>

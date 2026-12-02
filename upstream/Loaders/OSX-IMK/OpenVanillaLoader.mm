@@ -463,10 +463,10 @@ using namespace OpenVanilla;
     // since we don't know when Tiger has changed the locale tags, and it's a disaster...
     string naturalLocale = [[OpenVanillaLoader locale] UTF8String];
     
-    if (OVWildcard::Match(naturalLocale, "zh_Hant") || OVWildcard::Match(naturalLocale, "zh-Hant") || OVWildcard::Match(naturalLocale, "zh-TW"))
+    if (OVWildcard::Match(naturalLocale, "zh_Hant*") || OVWildcard::Match(naturalLocale, "zh-Hant*") || OVWildcard::Match(naturalLocale, "zh-TW*") || OVWildcard::Match(naturalLocale, "zh-HK*") || OVWildcard::Match(naturalLocale, "zh-MO*"))
         naturalLocale = "zh_TW";
         
-    if (OVWildcard::Match(naturalLocale, "zh_Hans") || OVWildcard::Match(naturalLocale, "zh-Hans") || OVWildcard::Match(naturalLocale, "zh-CN"))
+    if (OVWildcard::Match(naturalLocale, "zh_Hans*") || OVWildcard::Match(naturalLocale, "zh-Hans*") || OVWildcard::Match(naturalLocale, "zh-CN*") || OVWildcard::Match(naturalLocale, "zh-SG*"))
         naturalLocale = "zh_CN";    
     
     _loaderService = new PVLoaderService(naturalLocale, _CINDatabaseService, _SQLiteDatabaseService, 0 /* uses default log emitter */, _encodingService);
@@ -624,6 +624,23 @@ using namespace OpenVanilla;
     if (!db)
         return false;
 
+    // Make a private, local recovery export before explicit migration/import.
+    NSString *folder = [[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/LKK-IME"] stringByAppendingPathComponent:@"Phrase Backups"];
+    NSError *backupError = nil;
+    if (![[NSFileManager defaultManager] createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:&backupError] ||
+        ![[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions:@0700} ofItemAtPath:folder error:&backupError]) {
+        delete db;
+        return false;
+    }
+    NSString *backup = [folder stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.txt", [[NSUUID UUID] UUIDString]]];
+    if (!BPMFUserPhraseHelper::Export(db, [backup fileSystemRepresentation])) {
+        delete db;
+        return false;
+    }
+    if (![[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions:@0600} ofItemAtPath:backup error:&backupError]) {
+        delete db;
+        return false;
+    }
     bool result = BPMFUserPhraseHelper::Import(db, ufn);
     delete db;
 
@@ -928,15 +945,24 @@ using namespace OpenVanilla;
 	@synchronized(self) {	
 		[_mergedCannedMessagesArray removeAllObjects];
 
-		string cannedMsgs = _userPersistence->fetchLatestValueByKeyAndPopulateUserDB("canned_messages");
-		PVPlistValue *parsed = PVPropertyList::ParsePlistFromString(cannedMsgs.c_str());
+        // Replace retired vendor-provided lists with small, independently
+        // curated Unicode symbol grids. These are entirely local.
+        NSArray *categories = @[
+            @[LFLSTR(@"Punctuation"), @[@"，",@"。",@"、",@"；",@"：",@"？",@"！",@"「",@"」",@"『",@"』",@"（",@"）",@"《",@"》",@"〈",@"〉",@"【",@"】",@"〔",@"〕",@"…",@"—",@"～",@"．",@"·"]],
+            @[LFLSTR(@"Math symbols"), @[@"＋",@"－",@"×",@"÷",@"＝",@"≠",@"≈",@"≤",@"≥",@"±",@"∞",@"√",@"∑",@"∏",@"∫",@"∂",@"∇",@"∈",@"∉",@"⊂",@"⊃",@"∪",@"∩",@"π",@"°",@"‰"]],
+            @[LFLSTR(@"Arrows"), @[@"←",@"→",@"↑",@"↓",@"↔",@"↕",@"↖",@"↗",@"↘",@"↙",@"⇐",@"⇒",@"⇑",@"⇓",@"⇔",@"↩",@"↪",@"➔",@"➜",@"➝"]],
+            @[LFLSTR(@"Currency and units"), @[@"＄",@"¢",@"£",@"€",@"¥",@"₩",@"₽",@"₹",@"₿",@"％",@"℃",@"℉",@"㎏",@"㎝",@"㎞",@"㎡",@"㎥",@"㏄",@"㍑"]],
+            @[LFLSTR(@"Shapes and marks"), @[@"○",@"●",@"◎",@"◇",@"◆",@"□",@"■",@"△",@"▲",@"▽",@"▼",@"☆",@"★",@"※",@"✓",@"✗",@"§",@"¶",@"©",@"®",@"™"]]
+        ];
+        for (NSArray *category in categories)
+            [_mergedCannedMessagesArray addObject:@{@"Name":[category objectAtIndex:0], @"IsSymbolButtonList":@"true", @"Buttons":[category objectAtIndex:1]}];
 	
 	
 		string localDT = OVDateTimeHelper::LocalDateTimeString();
 		
 		PVPlistValue msgArray(PVPlistValue::Array);    
 		PVPlistValue* pvs[2];
-		pvs[0] = parsed;
+		pvs[0] = nullptr;
 		pvs[1] = _userCannedMessagePlist->rootDictionary();
 		
 		for (size_t pi = 0 ; pi < 2 ; pi++) {
@@ -961,7 +987,6 @@ using namespace OpenVanilla;
 				}
 			}
 		}
-		delete parsed;
 		
 		vector<string> userMessages;
 		ifstream ifs;
@@ -1073,54 +1098,34 @@ using namespace OpenVanilla;
 
 - (void)mergeOneKeyData
 {
-	@synchronized (self) {
-		string oneKeyRawData = _userPersistence->fetchLatestValueByKeyAndPopulateUserDB("onekey_services");
+    @synchronized (self) {
+        // Do not read or execute historical vendor services.
+        _mergedOneKeyData->removeAllKeysAndValues();
+        PVPlistValue features(PVPlistValue::Array);
+        PVPlistValue symbols(PVPlistValue::Dictionary);
+        PVPlistValue titles(PVPlistValue::Dictionary);
+        titles.setKeyValue("en", "Symbols");
+        titles.setKeyValue("zh_TW", "符號表");
+        titles.setKeyValue("zh_CN", "符号表");
+        symbols.setKeyValue("Title", &titles);
+        symbols.setKeyValue("Action", "OpenSymbols");
+        symbols.setKeyValue("IsVendorFeature", "true");
+        features.addArrayElement(&symbols);
 
-		PVPlistValue *parsed = PVPropertyList::ParsePlistFromString(oneKeyRawData.c_str());
-		vector<string> keys;
-		if (parsed && parsed->type() == PVPlistValue::Dictionary)
-			keys = parsed->dictionaryKeys();
-		
-		_mergedOneKeyData->removeAllKeysAndValues();
-		for (vector<string>::iterator ki = keys.begin() ; ki != keys.end() ; ++ki) {
-			_mergedOneKeyData->setKeyValue(*ki, parsed->valueForKey(*ki));
-		}
-		delete parsed;
-		
-		// ensure existence of features
-		PVPlistValue farray(PVPlistValue::Array);
-		PVPlistValue* features = _mergedOneKeyData->valueForKey("Features");
-		if (!features) {
-			_mergedOneKeyData->setKeyValue("Features", &farray);
-		}
-		else {
-			if (features->type() != PVPlistValue::Array) {
-				_mergedOneKeyData->setKeyValue("Features", &farray);
-			}
-		}
-
-		// put vendor features in
-		features = _mergedOneKeyData->valueForKey("Features");
-		size_t fc = features->arraySize();
-		for (size_t i = 0 ; i < fc ; i++) {
-			PVPlistValue* vf = features->arrayElementAtIndex(i);
-			if (vf) {
-				vf->setKeyValue("IsVendorFeature", "true");
-			}
-		}
-
-		
-		PVPlistValue* userDict = _userOneKeyPlist->rootDictionary();	
-		PVPlistValue* userFeatures = userDict->valueForKey("Features");
-		if (userFeatures) {
-			if (userFeatures->type() == PVPlistValue::Array) {
-				size_t as = userFeatures->arraySize();
-				for (size_t ai = 0 ; ai < as ; ai++) {
-					features->addArrayElement(userFeatures->arrayElementAtIndex(ai));
-				}
-			}
-		}
-	}
+        // Optional user snippets may only insert literal local text.
+        PVPlistValue *userFeatures = _userOneKeyPlist->rootDictionary()->valueForKey("Features");
+        if (userFeatures && userFeatures->type() == PVPlistValue::Array) {
+            for (size_t i = 0; i < userFeatures->arraySize(); ++i) {
+                PVPlistValue *feature = userFeatures->arrayElementAtIndex(i);
+                if (feature && feature->type() == PVPlistValue::Dictionary &&
+                    feature->stringValueForKey("Action") == "InsertText" &&
+                    !feature->isKeyTrue("RequiresInput") &&
+                    feature->stringValueForKey("Text").size() <= 4096)
+                    features.addArrayElement(feature);
+            }
+        }
+        _mergedOneKeyData->setKeyValue("Features", &features);
+    }
 }
 
 - (PVPlistValue *)mergedOneKeyData

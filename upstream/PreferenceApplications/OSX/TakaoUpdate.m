@@ -10,6 +10,41 @@ file for terms.
 #import "../../Loaders/OSX-IMK/LKKUpdateManifest.h"
 #import <CommonCrypto/CommonDigest.h>
 
+// The certificate owner is not configured until the official app is signed.
+// Fail closed for development builds; compare the trusted package signer
+// with the TeamIdentifier of the running, signed Preferences helper.
+static NSString *LKKToolOutput(NSString *path, NSArray *arguments)
+{
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    NSPipe *pipe = [NSPipe pipe];
+    [task setLaunchPath:path];
+    [task setArguments:arguments];
+    [task setEnvironment:@{@"PATH": @"/usr/bin:/bin:/usr/sbin:/sbin", @"LC_ALL": @"C"}];
+    [task setStandardOutput:pipe];
+    [task setStandardError:pipe];
+    @try {
+        [task launch];
+        NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
+        [task waitUntilExit];
+        if ([task terminationStatus] == 0)
+            return [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
+    } @catch (NSException *exception) {}
+    return nil;
+}
+
+static BOOL LKKPackageHasSameTeam(NSURL *package)
+{
+    NSString *identity = LKKToolOutput(@"/usr/bin/codesign", @[@"-dv", @"--verbose=4", [[NSBundle mainBundle] bundlePath]]);
+    NSRegularExpression *teamPattern = [NSRegularExpression regularExpressionWithPattern:@"(?m)^TeamIdentifier=([A-Z0-9]{10})$" options:0 error:NULL];
+    NSTextCheckingResult *match = identity ? [teamPattern firstMatchInString:identity options:0 range:NSMakeRange(0, [identity length])] : nil;
+    if (!match) return NO;
+    NSString *team = [identity substringWithRange:[match rangeAtIndex:1]];
+    NSString *signature = LKKToolOutput(@"/usr/sbin/pkgutil", @[@"--check-signature", [package path]]);
+    if (!signature) return NO;
+    NSString *pattern = [NSString stringWithFormat:@"(?m)^\\s*1\\. Developer ID Installer: [^\\r\\n]+ \\(%@\\)\\s*$", team];
+    NSRegularExpression *signerPattern = [NSRegularExpression regularExpressionWithPattern:pattern options:0 error:NULL];
+    return [signerPattern firstMatchInString:signature options:0 range:NSMakeRange(0, [signature length])] != nil;
+}
 
 @implementation TakaoUpdate
 
@@ -170,7 +205,7 @@ file for terms.
     [assessment setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
     [assessment setStandardError:[NSFileHandle fileHandleWithNullDevice]];
     BOOL trusted = NO;
-    @try { [assessment launch]; [assessment waitUntilExit]; trusted = [assessment terminationStatus] == 0; } @catch (NSException *exception) {}
+    @try { [assessment launch]; [assessment waitUntilExit]; trusted = [assessment terminationStatus] == 0 && LKKPackageHasSameTeam(destination); } @catch (NSException *exception) {}
     dispatch_async(dispatch_get_main_queue(), ^{
         _downloading = NO;
         [_checkButton setEnabled:YES];

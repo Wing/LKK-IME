@@ -1,5 +1,10 @@
 # LKK-IME
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Resources/Brand/app-devil.svg">
+  <img src="Resources/Brand/app-angel.svg" alt="LKK input method logo" width="128" height="128">
+</picture>
+
 LKK 是一款源自 Yahoo! KeyKey 的開源繁體中文輸入法。出於對經典輸入法的懷念，本專案希望透過移植與維護，讓熟悉 Yahoo! KeyKey 的使用者能夠在現代 macOS 上延續原有的使用體驗。
 
 LKK is an open-source Traditional Chinese input method derived from Yahoo! KeyKey. Inspired by nostalgia for the classic input method, this project aims to preserve its original user experience and keep it running on modern macOS.
@@ -11,7 +16,8 @@ LKK is an open-source Traditional Chinese input method derived from Yahoo! KeyKe
 - 原版智慧注音、傳統注音、倉頡及速成 / Original Smart Mandarin, Traditional Mandarin, Cangjie and Simplex.
 - 原版組字、候選視窗、標點、快捷鍵與偏好設定 / Original composition, candidate panels, punctuation, shortcuts and preferences.
 - Apple Silicon 原生建置 / Native ARM64 build.
-- 本機詞庫及學習資料 / Local vocabulary and learning data.
+- 本機詞庫、個人化學習與匯入前備份 / Local vocabulary, personalization and recovery export before import.
+- 候選字配色主題及天使／惡魔 Logo / Candidate color themes and angel/devil branding.
 - 不使用已停止的 Yahoo 線上服務或遙測 / No retired Yahoo online services or telemetry.
 
 ## 建置 / Build
@@ -30,15 +36,21 @@ The script builds the original Xcode targets, generates the replacement SQLite d
 
 ## 軟體更新 / Software updates
 
-偏好設定的「軟體更新」從 GitHub 取得版本資訊，並在你按下下載更新後驗證安裝檔 SHA-256。下載期間可關閉偏好設定視窗；只有通過 macOS 安裝信任檢查的安裝檔才會自動開啟安裝器。尚未公證的開發版會提示並開啟發布頁，並不自動安裝。
+偏好設定的「軟體更新」從 GitHub 取得版本資訊，並在你按下下載更新後驗證安裝檔 SHA-256。下載期間可關閉偏好設定視窗；只有通過 macOS 安裝信任檢查且簽章團隊與目前安裝版本一致的安裝檔才會自動開啟安裝器。開發版會提示並開啟發布頁，並不自動安裝。
 
-The Software Update pane checks GitHub for version information and verifies the SHA-256 of the package before opening it. Downloads continue when the preferences window is closed. The installer opens only if the package passes the macOS install trust assessment; unsigned development packages instead direct the user to the releases page.
+The Software Update pane checks GitHub for release information and verifies SHA-256. Downloads continue when preferences are closed. Automatic opening requires macOS install trust and a Developer ID Installer belonging to the same signing team as the installed app. Development builds instead direct users to the releases page.
+
+## 使用說明 / User guide
+
+- [繁體中文](docs/USER-GUIDE-zh-TW.md) · [English](docs/USER-GUIDE.md)
+- [隱私政策 / Privacy](docs/PRIVACY.md) · [安全回報 / Security](SECURITY.md)
+- [後續規劃 / Roadmap](docs/ROADMAP.md) · [發行程序 / Release process](docs/RELEASE.md)
 
 ## 狀態 / Status
 
-目前為開發測試版本，尚未完成 Apple 公證。原始商業詞庫未包含於本專案，因此候選詞排序與繁簡轉換結果可能有所不同。已停止的 Yahoo 字典、更新、MobileMe 與網路服務不再提供；正式發布前仍需完成實際應用程式與外觀驗收。
+目前為開發測試版本，尚未完成 Apple 公證。原始商業詞庫未包含於本專案，因此候選詞排序與繁簡轉換結果可能有所不同。注音是主要維護模式；倉頡與簡易通過基礎自動化測試，歡迎熟悉的使用者提供回饋。
 
-This is a development build, not a notarized public installer. The original proprietary language model is not redistributed; word ranking and phrase conversion may therefore differ. The retired dictionary, update, MobileMe and web services are unavailable. Manual cross-application and visual acceptance remain necessary before a production release.
+This is a development build, not a notarized public installer. The original proprietary language model is not redistributed; ranking and phrase conversion may differ. Bopomofo is the primary maintained mode; Cangjie and Simplex receive basic automated checks and welcome community feedback.
 
 ## 授權 / License
 

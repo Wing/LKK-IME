@@ -17,6 +17,9 @@
 - (void)awakeFromNib
 {
 	[[self window] setBackgroundColor:[NSColor colorWithCalibratedHue:0.16 saturation:0.22 brightness:0.97 alpha:1.00]];
+    // This deliberately pale tooltip must retain dark text in Dark Aqua.
+    [_messageTextField setTextColor:[NSColor colorWithWhite:0.14 alpha:1.0]];
+    [_messageTextField setDrawsBackground:NO];
 	_lineHeight = [_messageTextField frame].size.height;
 }
 - (void)setWindowLocation: (NSPoint) point

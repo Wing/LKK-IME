@@ -2,4 +2,4 @@
 
 CFBundleName = "Phrase Editor";
 CFBundleDisplayName = "LKK Phrase Editor";
-NSHumanReadableCopyright = "Copyright © 2008, Yahoo! Taiwan All Rights Reserved.";
+NSHumanReadableCopyright = "LKK · BSD-3-Clause";

@@ -22,15 +22,23 @@ python3 "$COOKER/BuildPortDatabase.py" build/model.db "$SRC/Distributions/Takao/
 python3 "$COOKER/BuildPhraseConversion.py" "$ROOT/data/opencc" "$SRC/ModulePackages/OVAFPhraseConverter/Phrases.cin" "$SRC/ModulePackages/OVOFHanConvert"
 xcodebuild "${FLAGS[@]}" -target 'Takao (Loader OSX-IMK)' build >> build/build.log 2>&1 || { tail -100 build/build.log; exit 1; }
 APP="$PRODUCTS/LKK.app"
+bash scripts/brand-assets.sh "$APP"
+# Do not distribute the unused retired web dictionary resources.
+rm -rf "$APP/Contents/Resources/DictionaryWindow.nib" "$APP/Contents/Resources/WebUI"
 xcrun clang++ -arch arm64 -std=c++11 -Wno-parentheses -include unistd.h -F"$PRODUCTS" -I"$SRC/Frameworks/Formosa/Headers" -I"$SRC/Frameworks/Manjusri/Headers" -I"$SRC/ModulePackages/OVIMMandarin" -I"$SRC/ModulePackages/OVIMGeneric" "$SRC/Tests/PortBehavior.cpp" "$PRODUCTS/libTakaoModulePackages.a" "$PRODUCTS/libPlainVanilla.a" "$PRODUCTS/libOpenVanilla.a" "$PRODUCTS/libKeyring.a" -framework Foundation -lsqlite3 -lz -o build/port-behavior-test
 TEST_DIR=$(mktemp -d "$STAGE/test.XXXXXX")
 cp "$SRC/Distributions/Takao/CookedDatabase/KeyKey.db" "$TEST_DIR/model.db"
 build/port-behavior-test "$TEST_DIR/model.db" "$TEST_DIR"
 xcrun clang -arch arm64 -fblocks -framework Foundation "$ROOT/upstream/Tests/UpdateManifestTest.m" -o build/update-manifest-test
 build/update-manifest-test
+xcrun clang -arch arm64 -fblocks -framework Cocoa "$ROOT/upstream/Tests/BrandAppearanceTest.m" -o build/brand-appearance-test
+build/brand-appearance-test
+xcrun clang++ -arch arm64 -std=c++11 -include unistd.h -F"$PRODUCTS" -I"$SRC/ModulePackages/YKAFWordCount" "$SRC/Tests/WordCountTest.cpp" "$SRC/ModulePackages/YKAFWordCount/YKAFWordCount.cpp" "$PRODUCTS/libPlainVanilla.a" "$PRODUCTS/libOpenVanilla.a" -framework Foundation -lsqlite3 -lz -o build/word-count-test
+build/word-count-test
 mkdir -p "$APP/Contents/Resources/Licenses"
 cp LICENSE "$APP/Contents/Resources/"
 cp docs/THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"
+cp docs/PRIVACY.md "$APP/Contents/Resources/"
 cp Licenses/* "$APP/Contents/Resources/Licenses/"
 cp "$SRC/COPYING" "$APP/Contents/Resources/Licenses/UPSTREAM-COPYING.txt"
 # Do not distribute workspace-specific Dropbox metadata.

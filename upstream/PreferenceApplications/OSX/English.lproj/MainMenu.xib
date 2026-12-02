@@ -2846,7 +2846,7 @@ AAMAAAABAAEAAAFTAAMAAAAEAAAFwgAAAAAACAAIAAgACAABAAEAAQABA</bytes>
 						<object class="NSButtonCell" key="NSCell" id="559466903">
 							<int key="NSCellFlags">67239424</int>
 							<int key="NSCellFlags2">134217728</int>
-							<string key="NSContents">Download Database from iDisk</string>
+							<string key="NSContents"> </string>
 							<reference key="NSSupport" ref="1027298283"/>
 							<reference key="NSControlView" ref="126359631"/>
 							<int key="NSButtonFlags">-2038284033</int>
@@ -2866,7 +2866,7 @@ AAMAAAABAAEAAAFTAAMAAAAEAAAFwgAAAAAACAAIAAgACAABAAEAAQABA</bytes>
 						<object class="NSButtonCell" key="NSCell" id="661387846">
 							<int key="NSCellFlags">67239424</int>
 							<int key="NSCellFlags2">134217728</int>
-							<string key="NSContents">Upload Database to iDisk</string>
+							<string key="NSContents"> </string>
 							<reference key="NSSupport" ref="1027298283"/>
 							<reference key="NSControlView" ref="579744834"/>
 							<int key="NSButtonFlags">-2038284033</int>
@@ -2886,7 +2886,7 @@ AAMAAAABAAEAAAFTAAMAAAAEAAAFwgAAAAAACAAIAAgACAABAAEAAQABA</bytes>
 						<object class="NSTextFieldCell" key="NSCell" id="914651522">
 							<int key="NSCellFlags">67239488</int>
 							<int key="NSCellFlags2">71304192</int>
-							<string key="NSContents">MobileMe:</string>
+							<string key="NSContents"> </string>
 							<reference key="NSSupport" ref="1027298283"/>
 							<reference key="NSControlView" ref="187197877"/>
 							<reference key="NSBackgroundColor" ref="302431426"/>

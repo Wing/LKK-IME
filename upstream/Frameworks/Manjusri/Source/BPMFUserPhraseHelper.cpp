@@ -64,6 +64,10 @@ bool BPMFUserPhraseHelper::Import(OVSQLiteConnection* db, const string& filename
     OVFileHelper::OpenIFStream(ifs, filename, ios_base::in);
     if (!ifs.is_open())
         return false;
+    ifs.seekg(0, ios_base::end);
+    if (ifs.tellg() < 0 || ifs.tellg() > 64 * 1024 * 1024)
+        return false;
+    ifs.seekg(0, ios_base::beg);
 
     string line;
     getline(ifs, line);
@@ -157,10 +161,9 @@ bool BPMFUserPhraseHelper::Import(OVSQLiteConnection* db, const string& filename
             fclose(f);
             if (written && db->execute("ATTACH DATABASE %Q AS export", cacheImportTempFile.c_str()) == SQLITE_OK) {
                 if (db->execute("BEGIN") == SQLITE_OK) {
-                    bool copied = db->execute("DELETE FROM user_bigram_cache") == SQLITE_OK &&
-                        db->execute("INSERT INTO user_bigram_cache (qstring, previous, current, probability) SELECT qstring, previous, current, probability FROM export.user_bigram_cache") == SQLITE_OK &&
-                        db->execute("DELETE FROM user_candidate_override_cache") == SQLITE_OK &&
-                        db->execute("INSERT INTO user_candidate_override_cache (qstring, current) SELECT qstring, current FROM export.user_candidate_override_cache") == SQLITE_OK;
+                    // Merge, preserving existing local learning preferences.
+                    bool copied = db->execute("INSERT INTO user_bigram_cache (qstring, previous, current, probability) SELECT DISTINCT e.qstring, e.previous, e.current, e.probability FROM export.user_bigram_cache e WHERE typeof(e.qstring)='text' AND typeof(e.previous)='text' AND typeof(e.current)='text' AND CAST(e.probability AS REAL) BETWEEN -100 AND 0 AND NOT EXISTS (SELECT 1 FROM main.user_bigram_cache m WHERE m.qstring=e.qstring)") == SQLITE_OK &&
+                        db->execute("INSERT INTO user_candidate_override_cache (qstring, current) SELECT DISTINCT e.qstring, e.current FROM export.user_candidate_override_cache e WHERE typeof(e.qstring)='text' AND typeof(e.current)='text' AND NOT EXISTS (SELECT 1 FROM main.user_candidate_override_cache m WHERE m.qstring=e.qstring)") == SQLITE_OK;
                     if (!copied || db->execute("COMMIT") != SQLITE_OK) db->execute("ROLLBACK");
                 }
                 db->execute("DETACH DATABASE export");

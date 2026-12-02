@@ -66,7 +66,7 @@ namespace OpenVanilla {
                     return "\xE7\xB9\x81\xE9\xAB\x94\xE4\xB8\xAD\xE6\x96\x87\xE8\xBD\x89\xE7\xB0\xA1\xE9\xAB\x94";
                 if (locale == "zh_CN" || locale == "zh-Hans")
                     return "\xE7\xB9\x81\xE4\xBD\x93\xE4\xB8\xAD\xE6\x96\x87\xE8\xBD\xAC\xE7\xAE\x80\xE4\xBD\x93";
-                return "Traditional Chinese to Simpified Chinese";                
+                return "Traditional Chinese to Simplified Chinese";
             }
 
             if (locale == "zh_TW" || locale == "zh-Hant")

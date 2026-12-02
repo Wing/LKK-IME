@@ -8,7 +8,6 @@
 "<h2>Error</h2><p>Unable to fetch data from the online dictionary.</p></body></html>" = "<h2>錯誤</h2><p>無法與線上字典連線。</p></body></html>";
 "<h2>Not Found</h2><p>Unable to find results matching %@." = "<h2>找不到</h2><p>找不到符合「%@」的項目";
 "<h2>Loading...</h2><p>Please wait</p></body></html>" = "<h2>載入中…</h2><p>請稍候</p></body></html>";
-"<p class=\"credit\">2008-2010 Yahoo! Taiwan All Rights Reserved.</p>" = "<p class=\"credit\">雅虎國際資訊 版權所有 © 2008-2010 Yahoo! Taiwan All Rights Reserved.</p>";
 "Dictionary" = "字典";
 "Dictionary: %@" = "字典: %@";
 "Speak" = "朗讀";
@@ -18,6 +17,24 @@
 "Disable " = "停用";
 "One-Key" = "一點通";
 "Symbols" = "符號表";
+"Punctuation" = "常用標點";
+"Math symbols" = "數學符號";
+"Arrows" = "箭頭";
+"Currency and units" = "貨幣與單位";
+"Shapes and marks" = "圖形與記號";
+"User Defined" = "自訂文字";
+"Phrase Awareness" = "智慧詞彙";
+"Bopomofo Correction" = "注音校正";
+"Associated Phrase" = "聯想詞";
+"Simplified Chinese Phrase Converter" = "簡體中文常用詞彙轉換";
+"Word Count" = "字數統計";
+"Use Full-Width Characters" = "使用全形字元";
+"Traditional Chinese to Simplified Chinese" = "繁體轉簡體";
+"Version" = "版本";
+"Local vocabulary model" = "本機詞庫 · 公開資料";
+"Word count is disabled" = "字數統計尚未啟用";
+"Replay logo animation" = "重播 Logo 動畫";
+"Based on Yahoo! KeyKey and OpenVanilla" = "源自 Yahoo! KeyKey 與 OpenVanilla";
 "The phrase you want to add is invalid." = "您要加入的詞彙格式不正確！";
 "Add new phrase: " = "加入新詞： ";
 
@@ -25,3 +42,5 @@
 
 "BOM-LINE" = "=== 請從本行以下加入自定訊息，一行一則，每行不超過 80 中文或英數字，並請保留這一行 ===";
 "EXAMPLE-LINE" = "你好！";
+
+"Database" = "詞庫";

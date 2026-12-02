@@ -290,74 +290,8 @@ bool YKAFOneKeyContext::handleKey(OVKey* key, OVTextBuffer* readingText, OVTextB
             loaderService->notify(OKL::S("No query input, canceled"));
 	    }
 	    else {
-            PVPlistValue* action = m_invokingFeature->valueForKey("Action");
-            string actionString = action ? action->stringValue() : string();
-            
-            PVPlistValue* tracker = m_invokingFeature->valueForKey("Tracker");
-            string trackerString = tracker ? tracker->stringValue() : string();
-
-			if (trackerString.size()) {
-			    loaderService->callLoaderFeature("SendTrackerRequest", trackerString);
-//				loaderService->logger("OneKey") << trackerString << endl;
-			}
-
-			if (actionString == "OpenDictionary") {
-                loaderService->lookupInDefaultDictionary(m_loggingText);
-            }
-            else if (actionString == "OpenURL") {
-                // re-encode the string
-                string reencodedString = m_loggingText;
-
-                PVPlistValue* encoding = m_invokingFeature->valueForKey("PlaceHolderEncoding");
-                if (encoding) {
-                    string encodingString = encoding->stringValue();
-                    if (!encodingString.length()) {
-                        encodingString = "UTF-8";
-                    }
-                    
-                    OVEncodingService* encodingService = loaderService->encodingService();
-                    if (encodingService) {
-                        pair<bool, string> result = encodingService->convertEncoding("UTF-8", encodingString, m_loggingText);
-                        if (result.first) {
-                            reencodedString = result.second;
-                        }
-                    }
-                }
-
-                string URLString = localizedStringForKeyInPlist(m_invokingFeature->valueForKey("ActionURL"));
-
-                PVPlistValue* placeholder = m_invokingFeature->valueForKey("InputPlaceHolder");
-                if (placeholder) {
-                    string placeholderString = placeholder->stringValue();
-                    if (placeholderString.length()) {
-                        if (URLString.size()) {
-							reencodedString = OVStringHelper::PercentEncode(reencodedString);
-                            URLString = OVStringHelper::StringByReplacingOccurrencesOfStringWithString(URLString, placeholderString, reencodedString);
-                        }
-                    }
-                }
-                
-                if (URLString.length()) {
-                    loaderService->openURL(URLString);
-                }
-            }
-            else if (actionString == "LaunchApp") {
-                string placeHolder = m_invokingFeature->stringValueForKey("InputPlaceHolder");
-                string appName = m_invokingFeature->stringValueForKey("LaunchAppName");
-                string appArgs = m_invokingFeature->stringValueForKey("LaunchAppArguments");
-                vector<string> aa;
-                if (appName.length()) {
-                    aa.push_back(appName);
-                    if (appArgs.length()) {
-                        if (placeHolder.length()) {
-                            appArgs = OVStringHelper::StringByReplacingOccurrencesOfStringWithString(appArgs, placeHolder, m_loggingText);                        
-                        }
-                        aa.push_back(appArgs);
-                    }
-
-    			    loaderService->callLoaderFeature("LaunchApp", OVStringHelper::Join(aa, "\t"));                
-                }
-            }
+            // Retired query actions are not supported; no text leaves the process.
+            loaderService->beep();
 	    }
 
         readingText->clear();
@@ -404,26 +338,16 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
     
     if (!m_invokingFeature->isKeyTrue("RequiresInput")) {
         string action = m_invokingFeature->stringValueForKey("Action");
-        if (action == "LaunchApp") {
-            string appName = m_invokingFeature->stringValueForKey("LaunchAppName");
-            string appArgs = m_invokingFeature->stringValueForKey("LaunchAppArguments");
-            vector<string> aa;
-            if (appName.length()) {
-                aa.push_back(appName);
-                if (appArgs.length()) {
-                    aa.push_back(appArgs);
-                }
-                
-			    loaderService->callLoaderFeature("LaunchApp", OVStringHelper::Join(aa, "\t"));                
+        if (action == "OpenSymbols") {
+            loaderService->callLoaderFeature("LKKOpenSymbols", "");
+        } else if (action == "InsertText") {
+            string value = m_invokingFeature->stringValueForKey("Text");
+            if (!value.empty() && value.size() <= 4096) {
+                composingText->setText(value);
+                composingText->commit();
             }
         }
-        else if (action == "OpenURL") {
-            string url = m_invokingFeature->stringValueForKey("ActionURL");
-            if (url.length()) {
-                loaderService->openURL(url);
-            }
-        }
-        
+
         // invoke the feature, and returns
         m_invokingFeature = 0;
         return true;

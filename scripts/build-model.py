@@ -12,15 +12,31 @@ def build(rows,output):
     with sqlite3.connect(output) as db:
         db.executescript('CREATE TABLE unigrams(qstring TEXT,current TEXT,probability REAL,backoff REAL); CREATE TABLE bigrams(qstring TEXT,previous TEXT,current TEXT,probability REAL); CREATE INDEX unigram_q ON unigrams(qstring); CREATE INDEX bigram_q ON bigrams(qstring);')
         unique=set()
+        scores={}
         for word,reading,score in rows:
             q=mapping[' '.join(reading)]
             if not word or len(q)!=len(word)*2 or not math.isfinite(score):raise ValueError('Invalid dictionary row')
             if (q,word) in unique:continue
             unique.add((q,word));db.execute('INSERT INTO unigrams VALUES(?,?,?,0)',(q,word,score))
+            scores[(q,word)]=score
+        # Derive conservative context edges only from attested phrases in the
+        # pinned public lexicon. These are not measured corpus bigrams.
+        edges={}
+        for (q,word),score in scores.items():
+            if len(word)<2 or score < -6.0:continue
+            for i in range(1,len(word)):
+                left=(q[:2*i],word[:i]);right=(q[2*i:],word[i:])
+                if left not in scores or right not in scores:continue
+                estimate=min(-0.25,score-scores[left]-0.75)
+                if estimate<=scores[right]:continue
+                key=(left[0]+' '+right[0],left[1],right[1])
+                edges[key]=max(edges.get(key,-99.0),estimate)
+        db.executemany('INSERT INTO bigrams VALUES(?,?,?,?)',((*key,val) for key,val in sorted(edges.items())))
         db.executemany('INSERT INTO unigrams VALUES(?,?,?,?)',[('*','',-99,0),('!','',0,0),('$','',0,0)])
         if db.execute('PRAGMA integrity_check').fetchone()[0]!='ok':raise ValueError('Integrity check failed')
         count=db.execute('SELECT count(*) FROM unigrams').fetchone()[0]
-    print(f'{output.name}: {count} entries; static bigrams: 0')
+    print(f'{output.name}: {count} entries; phrase-derived context edges: {len(edges)}')
+    return len(edges)
 if __name__=='__main__':
     fixture='--fixture' in sys.argv
     if fixture:
@@ -50,5 +66,5 @@ if __name__=='__main__':
                     elif preferred[2].get(word)==reading[0]:score+=math.log10(.5)
                     else:score=-6.8
                 rows.append((word,reading,score))
-        build(rows,ROOT/'build/model.db')
-        (ROOT/'build/model-metadata.json').write_text(json.dumps({'format':1,'source':json.loads((ROOT/'Resources/data-sources.json').read_text()),'normalization':'log10, length scale 2.7, minimum count 0.5','static_bigrams':0},indent=2)+'\n')
+        edges=build(rows,ROOT/'build/model.db')
+        (ROOT/'build/model-metadata.json').write_text(json.dumps({'format':2,'source':json.loads((ROOT/'Resources/data-sources.json').read_text()),'normalization':'log10, length scale 2.7, minimum count 0.5','phrase_derived_context_edges':edges,'context_method':'attested phrase split, conservative conditional estimate; not corpus bigrams'},indent=2)+'\n')

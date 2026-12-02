@@ -9,8 +9,104 @@ file for terms.
 #import "TakaoWindow.h"
 #import "TakaoGeneric.h"
 #import "TakaoGlobal.h"
+#import "../../Loaders/OSX-IMK/LKKBrandAppearance.h"
 
 @implementation TakaoPreference
+
+- (void)refreshBrandAppearance:(NSNotification *)notification
+{
+    CFPreferencesAppSynchronize((CFStringRef)LKKBrandDomain);
+    NSImage *image = LKKBrandImage();
+    if (image) {
+        [NSApp setApplicationIconImage:image];
+        [_defaultApplicationImage release];
+        _defaultApplicationImage = [image copy];
+        [_brandPreview setImage:image];
+        [window setMiniwindowImage:image];
+    }
+    [_brandModePicker selectItemAtIndex:LKKBrandMode()];
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context
+{
+    if (object == NSApp && [keyPath isEqualToString:@"effectiveAppearance"]) [self refreshBrandAppearance:nil];
+    else [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+}
+
+- (void)changeBrandMode:(NSPopUpButton *)sender
+{
+    LKKSetBrandMode([sender indexOfSelectedItem]);
+    [self refreshBrandAppearance:nil];
+    if (![[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion]) {
+        [_brandPreview setAlphaValue:0.35];
+        [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+            [context setDuration:0.4];
+            [[_brandPreview animator] setAlphaValue:1.0];
+        } completionHandler:nil];
+        // A brief gold glint at the hidden heart position, only on an
+        // explicit appearance change, never while the user is typing.
+        NSRect tile = [_brandPreview frame];
+        BOOL devil = LKKBrandIsDevil();
+        const NSInteger glintTag = 7401;
+        [[_generalView viewWithTag:glintTag] removeFromSuperview];
+        NSImageView *glint = [[[NSImageView alloc] initWithFrame:NSMakeRect(
+            NSMinX(tile) + (devil ? 26 : 32), NSMinY(tile) + (devil ? 25 : 10), 7, 7)] autorelease];
+        [glint setTag:glintTag];
+        [glint setImage:[NSImage imageWithSystemSymbolName:@"heart.fill" accessibilityDescription:nil]];
+        [glint setContentTintColor:[NSColor colorWithCalibratedRed:0.98 green:0.83 blue:0.48 alpha:1.0]];
+        [glint setAlphaValue:0.0];
+        [_generalView addSubview:glint];
+        [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+            [context setDuration:0.3];
+            [[glint animator] setAlphaValue:1.0];
+        } completionHandler:^{
+            [NSAnimationContext runAnimationGroup:^(NSAnimationContext *context) {
+                [context setDuration:0.6];
+                [[glint animator] setAlphaValue:0.0];
+            } completionHandler:^{ [glint removeFromSuperview]; }];
+        }];
+    }
+}
+
+- (void)addBrandAppearanceControls
+{
+    NSRect frame = [_generalView frame];
+    BOOL flipped = [_generalView isFlipped];
+    BOOL autoresize = [_generalView autoresizesSubviews];
+    [_generalView setAutoresizesSubviews:NO];
+    NSArray *children = [[_generalView subviews] copy];
+    if (!flipped) for (NSView *child in children) {
+        NSRect childFrame = [child frame];
+        childFrame.origin.y += 60;
+        [child setFrame:childFrame];
+    }
+    [children release];
+    [_generalView setFrameSize:NSMakeSize(frame.size.width, frame.size.height + 60)];
+    CGFloat y = flipped ? frame.size.height : 0;
+    NSBox *separator = [[[NSBox alloc] initWithFrame:NSMakeRect(20, y + (flipped ? 0 : 59), frame.size.width - 40, 1)] autorelease];
+    [separator setBoxType:NSBoxSeparator];
+    [_generalView addSubview:separator];
+    NSTextField *label = [NSTextField labelWithString:LFLSTR(@"Logo Appearance")];
+    [label setFrame:NSMakeRect(20, y+20, 125, 21)];
+    [_generalView addSubview:label];
+    _brandModePicker = [[[NSPopUpButton alloc] initWithFrame:NSMakeRect(148, y+16, 220, 29) pullsDown:NO] autorelease];
+    [_brandModePicker addItemsWithTitles:@[LFLSTR(@"Follow System"), LFLSTR(@"Always Angel"), LFLSTR(@"Always Devil")]];
+    [_brandModePicker setTarget:self];
+    [_brandModePicker setAction:@selector(changeBrandMode:)];
+    [_generalView addSubview:_brandModePicker];
+    _brandPreview = [[[NSImageView alloc] initWithFrame:NSMakeRect(frame.size.width - 65, y+8, 44, 44)] autorelease];
+    [_brandPreview setImageScaling:NSImageScaleProportionallyUpOrDown];
+    [_generalView addSubview:_brandPreview];
+    [_generalView setAutoresizesSubviews:autoresize];
+    [self refreshBrandAppearance:nil];
+}
+
+- (void)dealloc
+{
+    if (_brandObserving) LKKStopObservingBrand(self);
+    [_defaultApplicationImage release];
+    [super dealloc];
+}
 
 - (void)awakeFromNib
 {
@@ -80,15 +176,19 @@ file for terms.
 	[window setToolbar:toolbar];
 	[window center];
 	[window setDelegate:self];
+	[self addBrandAppearanceControls];
+    LKKObserveBrand(self, @selector(refreshBrandAppearance:));
+    _brandObserving = YES;
 		
 	[self setActiveView:_generalView animate:NO];
 	[self setAppIcon:[NSImage imageNamed:@"general"]];	
 	
-	[window setTitle:LFLSTR(GeneralToolbarItemIdentifier)];
+	[window setTitle:[NSString stringWithFormat:@"LKK — %@ (%@)", LFLSTR(GeneralToolbarItemIdentifier), [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]]];
 }
 
 - (void)setActiveView:(NSView *)view animate:(BOOL)flag
 {
+    LKKAdaptControls(view);
 	NSEvent *e = [NSApp currentEvent];
 	if ([e modifierFlags] & NSShiftKeyMask) {
 		[window useSlowMotion];
@@ -116,16 +216,7 @@ file for terms.
 
 - (void)setAppIcon:(NSImage *)image
 {
-	NSImage *i = [[[NSImage alloc] initWithSize:NSMakeSize(512.0, 512.0)] autorelease];
-	int height = [i size].height;
-	int width = [i size].width;	
-	NSRect fullRect = NSMakeRect(0, 0, width, height);				 
-	NSRect newRect = NSMakeRect(width/2, 0, width/2, height/2);
-	[i lockFocus];
-	[_defaultApplicationImage drawInRect:fullRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0];
-	[image drawInRect:newRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0];
-	[i unlockFocus];
-	[window setMiniwindowImage:i];
+    [window setMiniwindowImage:LKKBrandImage()];
 }
 
 - (void)toggleActivePreferenceView:(id)sender
@@ -155,7 +246,7 @@ file for terms.
 	
 	[self setActiveView:view animate:YES];
 	[self setAppIcon:[sender image]];	
-	[window setTitle:LFLSTR([sender itemIdentifier])];
+	[window setTitle:[NSString stringWithFormat:@"LKK — %@ (%@)", LFLSTR([sender itemIdentifier]), [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]]];
 }
 
 #pragma mark NSWindow delegate methods

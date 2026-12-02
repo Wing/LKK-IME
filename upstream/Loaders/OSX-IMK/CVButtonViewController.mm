@@ -34,7 +34,7 @@
 			[button setTarget:self];
 			[button setAction:@selector(sendString:)];
 			[button setButtonType:NSMomentaryLightButton];
-			[button setBezelStyle:NSTexturedSquareBezelStyle];
+			[button setBezelStyle:NSBezelStyleRounded];
 			[button setStringValue:symbol];
 			[button setTitle:symbol];
 			[_buttonArray addObject:button];

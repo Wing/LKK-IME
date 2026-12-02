@@ -89,7 +89,6 @@ file for terms.
 		
 		CFStringRef type = TISGetInputSourceProperty(source, kTISPropertyInputSourceType);		
 		if (CFStringCompare(type, kTISTypeKeyboardLayout, kCFCompareEqualTo)) {
-			CFRelease(type);
 			continue;
 		}
 
@@ -105,20 +104,17 @@ file for terms.
 		CFStringRef sourceId = TISGetInputSourceProperty(source, kTISPropertyInputSourceID);
 		NSString *sourceIdString = (NSString *)sourceId;
 		if ([sourceIdString isEqualToString:@"com.apple.keylayout.US"])
-			indexOfEnUS = i;
+			indexOfEnUS = (int)[_keyboardLayoutIdentifierArray count];
 		
 		if ([sourceIdString isEqualToString:keyboardLayout])
-			selectedIndex = i;
+			selectedIndex = (int)[_keyboardLayoutIdentifierArray count];
 		
 		[_keyboardLayoutIdentifierArray addObject:sourceIdString];
 		[menu addItem:menuItem];
 		
-		CFRelease(type);
-		CFRelease(sourceName);		
-		CFRelease(sourceId);
-		ReleaseIconRef(icon);		
-		CFRelease(source);		
+		[menuItem release];
 	}
+	CFRelease(list);
 	[_keyboardLayoutPopUpButton setMenu:menu];
 	
 	if (selectedIndex < 0) {
@@ -617,12 +613,26 @@ file for terms.
 	[_colorMenu addItem:greenItem];
 	[_colorMenu addItem:yellowItem];	
 	[_colorMenu addItem:redItem];
+    // Curated presets use the same stored RGB format as custom colors,
+    // preserving compatibility with older personalized color settings.
+    NSArray *themes = @[
+        @[LFLSTR(@"Midnight"), @"0.24 0.30 0.52"],
+        @[LFLSTR(@"Ocean"), @"0.10 0.40 0.58"],
+        @[LFLSTR(@"Forest"), @"0.12 0.42 0.30"],
+        @[LFLSTR(@"Rose"), @"0.56 0.22 0.40"]
+    ];
+    for (NSArray *theme in themes) {
+        NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:[theme objectAtIndex:0] action:nil keyEquivalent:@""] autorelease];
+        [item setImage:[self imageForColor:[[theme objectAtIndex:1] colorByString]]];
+        [_colorMenu addItem:item];
+    }
 	[_colorMenu addItem:[NSMenuItem separatorItem]];
 	
 	[_colors addObject:@"Default"];
 	[_colors addObject:@"Green"];
 	[_colors addObject:@"Yellow"];	
 	[_colors addObject:@"Red"];
+    for (NSArray *theme in themes) [_colors addObject:[theme objectAtIndex:1]];
 	[_colors addObject:@""];
 	[_colors addObject:@"1.000000 1.000000 1.000000"];
 	
@@ -666,6 +676,7 @@ file for terms.
 - (NSString *)colorString
 {
 	int index = [self indexOfSelectedItem];
+    if (index < 0 || (NSUInteger)index >= [_colors count]) return @"Default";
 	return [_colors objectAtIndex:index];
 }
 - (void)setColorSelection:(NSString *)aString
@@ -688,6 +699,9 @@ file for terms.
 	else if ([_initString isEqualToString:@"Red"]) {
 		[self selectItemAtIndex:3];
 	}
+    else if (_initString && [_colors indexOfObject:_initString] != NSNotFound && [_colors indexOfObject:_initString] < [_colors count] - 2) {
+        [self selectItemAtIndex:[_colors indexOfObject:_initString]];
+    }
 	else {
 		NSColor *customColor = [_initString colorByString];
 		if (!customColor) {

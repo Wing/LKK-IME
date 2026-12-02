@@ -40,7 +40,7 @@
 				<int key="NSWindowBacking">2</int>
 				<string key="NSWindowRect">{{196, 183}, {307, 327}}</string>
 				<int key="NSWTFlags">1677722624</int>
-				<string type="base64-UTF8" key="NSWindowTitle">5YWz5LqOIFlhaG9vISDlpYfmkanovpPlhaXms5U</string>
+				<string type="base64-UTF8" key="NSWindowTitle">5YWz5LqOIExLSyDovpPlhaXms5U</string>
 				<string key="NSWindowClass">NSWindow</string>
 				<nil key="NSViewClass"/>
 				<string key="NSWindowContentMaxSize">{3.40282e+38, 3.40282e+38}</string>
@@ -90,7 +90,7 @@
 							<object class="NSTextFieldCell" key="NSCell" id="225291122">
 								<int key="NSCellFlags">67239424</int>
 								<int key="NSCellFlags2">138543104</int>
-								<string type="base64-UTF8" key="NSContents">MjAwOCDCqSBZYWhvbyEgSW5jLiBBbGwgUmlnaHRzIFJlc2VydmVkLg</string>
+								<string type="base64-UTF8" key="NSContents">TEtLIMK3IEJTRC0zLUNsYXVzZQ</string>
 								<object class="NSFont" key="NSSupport" id="26">
 									<string key="NSName">LucidaGrande</string>
 									<double key="NSSize">1.100000e+01</double>

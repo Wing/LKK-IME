@@ -2828,7 +2828,7 @@ AAMAAAABAAEAAAFTAAMAAAAEAAAFwgAAAAAACAAIAAgACAABAAEAAQABA</bytes>
 						<object class="NSTextFieldCell" key="NSCell" id="642477689">
 							<int key="NSCellFlags">67239488</int>
 							<int key="NSCellFlags2">71304192</int>
-							<string key="NSContents">MobileMe：</string>
+							<string key="NSContents"> </string>
 							<reference key="NSSupport" ref="1027298283"/>
 							<reference key="NSControlView" ref="804519762"/>
 							<reference key="NSBackgroundColor" ref="302431426"/>
@@ -2844,7 +2844,7 @@ AAMAAAABAAEAAAFTAAMAAAAEAAAFwgAAAAAACAAIAAgACAABAAEAAQABA</bytes>
 						<object class="NSButtonCell" key="NSCell" id="717285942">
 							<int key="NSCellFlags">67239424</int>
 							<int key="NSCellFlags2">134217728</int>
-							<string key="NSContents">從 iDisk 下載自訂詞資料庫</string>
+							<string key="NSContents"> </string>
 							<reference key="NSSupport" ref="1027298283"/>
 							<reference key="NSControlView" ref="153321503"/>
 							<int key="NSButtonFlags">-2038284033</int>
@@ -2864,7 +2864,7 @@ AAMAAAABAAEAAAFTAAMAAAAEAAAFwgAAAAAACAAIAAgACAABAAEAAQABA</bytes>
 						<object class="NSButtonCell" key="NSCell" id="1023471661">
 							<int key="NSCellFlags">67239424</int>
 							<int key="NSCellFlags2">134217728</int>
-							<string key="NSContents">上傳自訂詞資料庫到 iDisk</string>
+							<string key="NSContents"> </string>
 							<reference key="NSSupport" ref="1027298283"/>
 							<reference key="NSControlView" ref="744532095"/>
 							<int key="NSButtonFlags">-2038284033</int>

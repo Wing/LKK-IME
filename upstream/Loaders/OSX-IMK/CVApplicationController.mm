@@ -7,6 +7,7 @@
 //#import "Version.h"
 #import "OpenVanillaController.h"
 #import "LKKUpdateManifest.h"
+#import "LKKBrandAppearance.h"
 
 #if (MAC_OS_X_VERSION_MAX_ALLOWED < MAC_OS_X_VERSION_10_5)
 #import <zlib.h>
@@ -23,6 +24,7 @@ extern "C" {
 
 - (void)dealloc
 {
+    if (_brandObserving) LKKStopObservingBrand(self);
 	[_verticalCandidateController release];
 	[_horizontalCandidateController release];
 	[_plainTextCandidateController release];	
@@ -34,6 +36,19 @@ extern "C" {
 	[_inputMethodToggleWindowController release];
 	[_versionInfo release];
 	[super dealloc];
+}
+
+- (void)refreshBrandAppearance:(NSNotification *)notification
+{
+    CFPreferencesAppSynchronize((CFStringRef)LKKBrandDomain);
+    LKKApplyApplicationBrand();
+    [_aboutController refreshBrandAppearance];
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context
+{
+    if (object == NSApp && [keyPath isEqualToString:@"effectiveAppearance"]) [self refreshBrandAppearance:nil];
+    else [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
 }
 - (void)setLoader:(OpenVanillaLoader *)aLoader
 {
@@ -105,7 +120,8 @@ extern "C" {
 	_horizontalCandidateController = [CVHorizontalCandidateController new];
 	_verticalCandidateController = [CVVerticalCandidateController new];
 	_searchController = [CVSearchController new];
-	_dictionaryController = [CVDictionaryController new];
+    // The retired Yahoo dictionary is not instantiated; no input is sent to it.
+	_dictionaryController = nil;
 	_symbolController = [CVSymbolController new];
 	_tooltipController = [CVToolTipController new];
 	_aboutController = [CVAboutController new];
@@ -474,6 +490,9 @@ extern "C" {
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification
 {
 	[[NSAppleEventManager sharedAppleEventManager] setEventHandler:self andSelector:@selector(handleIncomingURL:withReplyEvent:) forEventClass:kInternetEventClass andEventID:kAEGetURL];
+    LKKObserveBrand(self, @selector(refreshBrandAppearance:));
+    _brandObserving = YES;
+    [self refreshBrandAppearance:nil];
     if (LKKCheckOnLaunchEnabled()) LKKFetchUpdateManifest(nil);
 }
 

@@ -29,6 +29,7 @@
     OpenVanillaLoader* _loader;
 	
 	NSMutableDictionary *_versionInfo;	
+    BOOL _brandObserving;
 	
     NSPort *_serverPort;
     NSConnection *_serverConnection;

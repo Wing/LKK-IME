@@ -7,7 +7,7 @@
 //
 
 #import "PEController.h"
-#import <AddressBook/AddressBook.h>
+#import "../../../Loaders/OSX-IMK/LKKBrandAppearance.h"
 
 #if MAC_OS_X_VERSION_MAX_ALLOWED <= MAC_OS_X_VERSION_10_4
 typedef unsigned int NSUInteger;
@@ -17,12 +17,18 @@ typedef unsigned int NSUInteger;
 
 - (void)dealloc
 {
+    if (_brandObserving) LKKStopObservingBrand(self);
 	[[NSNotificationCenter defaultCenter] removeObserver:@"NSPopUpButtonCellWillPopUpNotification"];
 	[super dealloc];
 }
 - (void)awakeFromNib
 {
 	[NSApp setDelegate:self];
+    if (!_brandObserving) {
+        LKKObserveBrand(self, @selector(refreshBrandAppearance:));
+        _brandObserving = YES;
+    }
+    [self refreshBrandAppearance:nil];
 	_loader = [[NSConnection rootProxyForConnectionWithRegisteredName:OPENVANILLA_DO_CONNECTION_NAME host:nil] retain];
 	if (_loader) {
 		[_loader setProtocolForProxy:@protocol(TakaoPhraseEditorService)];		
@@ -39,7 +45,9 @@ typedef unsigned int NSUInteger;
 		
 	NSToolbar *toolbar = [[[NSToolbar alloc] initWithIdentifier:@"toolbar"] autorelease];
 	[toolbar setDelegate:self];
-	[[self window] setToolbar:toolbar];	
+	[[self window] setTitle:[NSString stringWithFormat:@"%@ (%@)", [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleDisplayName"] ?: @"LKK", [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]]];
+	[[self window] setToolbar:toolbar];
+    LKKAdaptControls([[self window] contentView]);
 	[[self window] setDelegate:self];
 	[[self window] center];
 	
@@ -58,6 +66,18 @@ typedef unsigned int NSUInteger;
 	
 	[_phraseWindow setDefaultButtonCell:[_okButton cell]];
 	[self updateStatus];
+}
+
+- (void)refreshBrandAppearance:(NSNotification *)notification
+{
+    CFPreferencesAppSynchronize((CFStringRef)LKKBrandDomain);
+    LKKApplyApplicationBrand();
+}
+
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context
+{
+    if (object == NSApp && [keyPath isEqualToString:@"effectiveAppearance"]) [self refreshBrandAppearance:nil];
+    else [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
 }
 - (void)updateStatus
 {
@@ -228,119 +248,12 @@ typedef unsigned int NSUInteger;
 		}
 	}
 }
-- (void)importAddressBook
-{	
-	[_progressIndicator setUsesThreadedAnimation:YES];
-	[_progressIndicator startAnimation:self];
-	[_progressTextField setStringValue:LFLSTR(@"Progressing...")];
-	
-	int currentRows = [_loader userPhraseDBNumberOfRow];
-	
-	[NSApp beginSheet:_progressWindow
-       modalForWindow:[self window]
-        modalDelegate:self
-       didEndSelector:nil
-          contextInfo:nil];
-	
-	NSMutableArray *dictArray = [NSMutableArray array];
-	if (![_importAlreadyExistCheckBox intValue]) {
-		int count = [_loader userPhraseDBNumberOfRow];
-		int i = 0;
-		for (i = 0; i < count; i++) {
-			NSDictionary *dataDict = [_loader userPhraseDBDictionaryAtRow:i];
-			NSString *phrase = [dataDict objectForKey:@"Text"];
-			if (![dictArray containsObject:phrase])
-				[dictArray addObject:phrase];
-		}
-	}
-	
-	NSArray *people = [[ABAddressBook sharedAddressBook] people];
-	int count = [people count];
-	
-	NSMutableArray *array = [NSMutableArray array];
-	NSEnumerator *enumerator = [people objectEnumerator];
-	ABPerson *person;		
-	while (person = [enumerator nextObject]) {
-		NSString *lastName = [self validatedString:[person valueForProperty:kABLastNameProperty]];
-		if (!lastName)
-			lastName = @"";
-		
-		NSString *firstName = [self validatedString:[person valueForProperty:kABFirstNameProperty]];
-		if (!firstName)
-			firstName = @"";
-		
-		NSString *name = [NSString stringWithFormat:@"%@%@", lastName, firstName];
-	
-		if ([_importLastAndFirstNameCheckBox intValue] && [name length] < 5 && [name length] > 1) {
-			if (![_importAlreadyExistCheckBox intValue]) {
-				if (![dictArray containsObject:name]) {
-					[array addObject:name];
-				}
-			}
-			else {
-				[array addObject:name];
-			}
-		}
-		if ([_importFirstNameCheckBox intValue] && [firstName length] < 5 && [firstName length] > 1) {
-			if (![_importAlreadyExistCheckBox intValue]) {
-				if (![dictArray containsObject:firstName]) {
-					[array addObject:firstName];
-				}
-			}
-			else {
-				[array addObject:firstName];
-			}
-		}
-	}
-	if ([array count]) {
-		[_loader userPhraseDBAddNewRows:array];
-		[self fixReadingForAddressBookImportFromIndex:currentRows];
-	}
-	
-	[NSApp endSheet:_progressWindow];
-	[_progressIndicator stopAnimation:self];
-	[_progressWindow orderOut:self];
-	
-	[_tableView reloadData];
-	[self updateStatus];
-}
-- (IBAction)continueImportAction:(id)sender
-{
-	if (![_importLastAndFirstNameCheckBox intValue] && ![_importFirstNameCheckBox intValue]) {
-		NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Error")
-                                         defaultButton:LFLSTR(@"OK")
-                                       alternateButton:nil
-                                           otherButton:nil
-                             informativeTextWithFormat:LFLSTR(@"You must select at least one option from \"Import Last + First Name\" and \"Import Fist Name\".")];
-		[alert beginSheetModalForWindow:_importOptionWindow
-                          modalDelegate:self
-                         didEndSelector:nil
-                            contextInfo:nil];
-		return;
-	}	
-	
-	[NSApp endSheet:[[self window] attachedSheet]];
-	[[[self window] attachedSheet] orderOut:self];
-	[self importAddressBook];
-}
-- (IBAction)cancelImportAction:(id)sender
-{
-	[NSApp endSheet:[[self window] attachedSheet]];
-	[[[self window] attachedSheet] orderOut:self];
-}
-- (IBAction)importAddressBook:(id)sender
-{
-	if ([[self window] attachedSheet]) {
-		[NSApp endSheet:[[self window] attachedSheet]];
-		[[[self window] attachedSheet] orderOut:self];
-	}
-	[_importOptionWindow setDefaultButtonCell:[_continueImportButton cell]];	
-	[NSApp beginSheet:_importOptionWindow
-       modalForWindow:[self window]
-        modalDelegate:self
-       didEndSelector:nil
-          contextInfo:nil];
-}
+// Legacy contacts import is intentionally unavailable. Keep no-op actions
+// for archived NIB connections; no address book access is performed.
+- (void)importAddressBook {}
+- (IBAction)continueImportAction:(id)sender {}
+- (IBAction)cancelImportAction:(id)sender {}
+- (IBAction)importAddressBook:(id)sender {}
 - (void)openPanelDidEnd:(NSOpenPanel*)panel
              returnCode:(int)returnCode
             contextInfo:(void*)contextInfo
@@ -613,7 +526,6 @@ objectValueForTableColumn:(NSTableColumn*)aTableColumn
 			editReaingToolbarItemIdentifier,
 			reloadToolbarItemIdentifier,
 			NSToolbarSeparatorItemIdentifier,
-			importAddressBookToolbarItemIdentifier,
 			nil];
 }
 
@@ -625,7 +537,6 @@ objectValueForTableColumn:(NSTableColumn*)aTableColumn
 			editPhraseToolbarItemIdentifier,
 			editReaingToolbarItemIdentifier,
 			NSToolbarSeparatorItemIdentifier,
-			importAddressBookToolbarItemIdentifier,
 			reloadToolbarItemIdentifier,
 			nil];
 }
@@ -641,37 +552,37 @@ willBeInsertedIntoToolbar:(BOOL)willBeInserted
 {
 	NSToolbarItem *item = [[[NSToolbarItem alloc] initWithItemIdentifier:identifier] autorelease];
 	if ([identifier isEqualToString:addToolbarItemIdentifier]) {
-		[item setImage:[NSImage imageNamed:@"add"]];
+		[item setImage:LKKToolbarSymbol(@"plus", [item label])];
 		[item setLabel:LFLSTR(addToolbarItemIdentifier)];
 		[item setTarget:self];
 		[item setAction:@selector(add:)];
 	}
 	else if ([identifier isEqualToString:deleteToolbarItemIdentifier]) {
-		[item setImage:[NSImage imageNamed:@"delete"]];	
+		[item setImage:LKKToolbarSymbol(@"minus", [item label])];
 		[item setLabel:LFLSTR(deleteToolbarItemIdentifier)];
 		[item setTarget:self];
 		[item setAction:@selector(delete:)];
 	}
 	else if ([identifier isEqualToString:editPhraseToolbarItemIdentifier]) {
-		[item setImage:[NSImage imageNamed:@"editPhrase"]];	
+		[item setImage:LKKToolbarSymbol(@"pencil", [item label])];
 		[item setLabel:LFLSTR(editPhraseToolbarItemIdentifier)];
 		[item setTarget:self];
 		[item setAction:@selector(editPhrase:)];
 	}
 	else if ([identifier isEqualToString:editReaingToolbarItemIdentifier]) {
-		[item setImage:[NSImage imageNamed:@"editReading"]];	
+		[item setImage:LKKToolbarSymbol(@"textformat", [item label])];
 		[item setLabel:LFLSTR(editReaingToolbarItemIdentifier)];
 		[item setTarget:self];
 		[item setAction:@selector(editReading:)];
 	}
 	else if ([identifier isEqualToString:importAddressBookToolbarItemIdentifier]) {
-		[item setImage:[NSImage imageNamed:@"addressBook"]];	
+		[item setImage:LKKToolbarSymbol(@"person.crop.rectangle", [item label])];
 		[item setLabel:LFLSTR(importAddressBookToolbarItemIdentifier)];
 		[item setTarget:self];
 		[item setAction:@selector(importAddressBook:)];
 	}
 	else if ([identifier isEqualToString:reloadToolbarItemIdentifier]) {
-		[item setImage:[NSImage imageNamed:@"reload"]];	
+		[item setImage:LKKToolbarSymbol(@"arrow.clockwise", [item label])];
 		[item setLabel:LFLSTR(reloadToolbarItemIdentifier)];
 		[item setTarget:self];
 		[item setAction:@selector(reloadData)];

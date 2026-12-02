@@ -93,7 +93,8 @@ int main(int argc, char *argv[])
     }
     
 	
-	OVInputMethodServer = [[IMKServer alloc] initWithName:OPENVANILLA_CONNECTION_NAME bundleIdentifier:[[NSBundle mainBundle] bundleIdentifier]];
+	NSString *connectionName = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"InputMethodConnectionName"];
+	OVInputMethodServer = [[IMKServer alloc] initWithName:connectionName bundleIdentifier:[[NSBundle mainBundle] bundleIdentifier]];
 	
     if (!OVInputMethodServer) {
 		NSLog(@"input method server init failed!");

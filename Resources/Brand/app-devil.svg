@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 180 180">
+<title>LKK Fractured Wing app icon</title>
+<defs><linearGradient id="background" x2="1" y2="1"><stop stop-color="#6845AA"/><stop offset=".53" stop-color="#382454"/><stop offset="1" stop-color="#1A102B"/></linearGradient></defs>
+<rect width="180" height="180" rx="40" fill="url(#background)"/><rect x="3" y="3" width="174" height="174" rx="37" fill="none" stroke="#D0B9F3" stroke-opacity=".22" stroke-width="1.6"/>
+<g transform="translate(15 21) scale(1.07142857)"><g color="#D0B3FF"><path d="M24 94 C46 82 62 90 76 98 C86 104 78 112 89 114 C104 117 118 105 128 101" stroke="#E9DCFF" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path fill="currentColor" fill-rule="evenodd" d="M26 89C36 67 51 45 70 29L77 12l9 13C102 28 116 18 133 6c-9 14-17 23-13 33-10-4-16 2-19 11l-8-2-3 6c-13-2-22 5-26 17-14-2-28 8-38 18Z M91 47l-4.8-4.8c-4-4 1-8 4.8-4 4-4 9 0 4.8 4z M112 18l-9 15 5-3z"/><path d="M31 84Q57 50 77 12M32 83Q69 48 120 39M35 82l29-11" stroke="#523387" stroke-width="1.85" stroke-linecap="round" fill="none"/><path d="M24 94C38 69 55 52 91 32" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" fill="none"/></g></g>
+</svg>

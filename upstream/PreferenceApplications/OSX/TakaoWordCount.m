@@ -64,13 +64,7 @@ file for terms.
 
 -(IBAction)clear:(id)sender
 {
-	if ([[NSFileManager defaultManager] fileExistsAtPath:_preferenceFilePath]) {
-		[[NSFileManager defaultManager] removeFileAtPath:_preferenceFilePath handler:nil];
-	}
-	
-	[_todayCount setStringValue:@"0"];
-	[_weeklyCount setStringValue:@"0"];
-	[_totalCount setStringValue:@"0"];	
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"LKKClearWordCount" object:self];
 }
 
 @end

@@ -8,4 +8,4 @@ The port builds the original `Takao (Loader OSX-IMK)` target and retains its C++
 
 The original language model, licensed commercial SQLite extensions, and original mixed-origin conversion dictionaries are not distributed. See [third-party notices](THIRD-PARTY-NOTICES.md) for the replacement data and provenance.
 
-The bundled LKK icon is an independent development placeholder; its local generator is `Resources/IconTool.m`.
+The independent wing and quill identity is defined in [Resources/Brand](../Resources/Brand/README.md); the build generates the icons from these sources. The historical placeholder is not used in release assets.

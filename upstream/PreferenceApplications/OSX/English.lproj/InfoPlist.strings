@@ -2,4 +2,4 @@
 
 CFBundleName = "Preference";
 CFBundleDisplayName = "LKK Preference";
-NSHumanReadableCopyright = "Copyright © 2008-2010, Yahoo! Taiwan All Rights Reserved.";
+NSHumanReadableCopyright = "LKK · BSD-3-Clause";

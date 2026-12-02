@@ -62,6 +62,7 @@ static NSString *reloadToolbarItemIdentifier = @"Reload";
 	IBOutlet NSTextField *_progressTextField;
 
 	int _editingRow;
+    BOOL _brandObserving;
 }
 
 - (void)updateStatus;
