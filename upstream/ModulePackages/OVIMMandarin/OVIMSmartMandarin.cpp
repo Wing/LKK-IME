@@ -120,6 +120,7 @@ void OVIMSmartMandarinContext::clear(OVLoaderService* loaderService)
 
 bool OVIMSmartMandarinContext::handleKey(OVKey* key, OVTextBuffer* readingText, OVTextBuffer* composingText, OVCandidateService* candidateService, OVLoaderService* loaderService)
 {
+    m_module->m_LM->setLearningSuppressed(loaderService->loaderSpecificDataObjectForName("LKKPrivacyMode") != 0);
     OVIMSmartMandarinStringFilter filter(m_module->m_cfgUseCharactersSupportedByEncoding, loaderService->encodingService());
     
 	if (0) {
@@ -139,7 +140,7 @@ bool OVIMSmartMandarinContext::handleKey(OVKey* key, OVTextBuffer* readingText, 
     }
 
     // flush cache key
-    if ((key->receivedString() == "2") && key->isCtrlPressed() && readingText->isEmpty() && composingText->isEmpty()) {
+    if ((key->receivedString() == "2") && key->isCtrlPressed() && readingText->isEmpty() && composingText->isEmpty() && !loaderService->loaderSpecificDataObjectForName("LKKPrivacyMode")) {
         m_module->m_cacheFlushKeyCounter++;
         
         if (m_module->m_cacheFlushKeyCounter > 10) {
@@ -291,6 +292,7 @@ bool OVIMSmartMandarinContext::handleKey(OVKey* key, OVTextBuffer* readingText, 
                     swap(from, to);
                 
                 // loaderService->logger(OVIMMANDARIN_IDENTIFIER) << "Adding phrase at " << from << "-" << to << ": " << m_manjusri.composedString().substr(from - m_manjusri.cursorLeftBound(), to - from) << endl;
+                if (loaderService->loaderSpecificDataObjectForName("LKKPrivacyMode")) { loaderService->beep(); return true; }
                 pair<bool, string> result = m_manjusri.addUserUnigram(from, to);
                 string& current = result.second;
                 
@@ -740,7 +742,18 @@ CallForthCandidateWindow:
     }
     
     if (shouldCompose) {
-        if (m_manjusri.insertAt(m_cursor, m_BPMFReading.syllable().absoluteOrderString(), &filter)) {
+        BPMF syllable = m_BPMFReading.syllable();
+        bool inserted = m_manjusri.insertAt(m_cursor, syllable.absoluteOrderString(), &filter);
+        // Preserve exact readings first; only try bounded phonetic alternatives if no exact match exists.
+        if (!inserted && loaderService->loaderSpecificDataObjectForName("LKKPhoneticTolerance")) {
+            BPMF::Component c = syllable.consonantComponent(), v = syllable.vowelComponent();
+            BPMF::Component altC = c == BPMF::ZH ? BPMF::Z : c == BPMF::Z ? BPMF::ZH : c == BPMF::CH ? BPMF::C : c == BPMF::C ? BPMF::CH : c == BPMF::SH ? BPMF::S : c == BPMF::S ? BPMF::SH : c;
+            BPMF::Component altV = v == BPMF::EN ? BPMF::ENG : v == BPMF::ENG ? BPMF::EN : v == BPMF::AN ? BPMF::ANG : v == BPMF::ANG ? BPMF::AN : v;
+            BPMF::Component rest = syllable.middleVowelComponent() | syllable.toneMarkerComponent();
+            BPMF alternatives[] = {BPMF(altC|v|rest), BPMF(c|altV|rest), BPMF(altC|altV|rest), BPMF(c|v|syllable.middleVowelComponent())};
+            for (const BPMF& alternative : alternatives) if (alternative != syllable && (inserted = m_manjusri.insertAt(m_cursor, alternative.absoluteOrderString(), &filter))) break;
+        }
+        if (inserted) {
             m_cursor++;
             m_BPMFReading.clear();
         }
@@ -829,6 +842,7 @@ void OVIMSmartMandarinContext::candidateCanceled(OVCandidateService* candidateSe
 
 bool OVIMSmartMandarinContext::candidateSelected(OVCandidateService* candidateService, const string& text, size_t index, OVTextBuffer* readingText, OVTextBuffer* composingText, OVLoaderService* loaderService)
 {
+    m_module->m_LM->setLearningSuppressed(loaderService->loaderSpecificDataObjectForName("LKKPrivacyMode") != 0);
     if (index < m_candidateIndexMap.size()) {
         size_t original = m_candidateIndexMap[index];
         if (original == (size_t)-1 && find(m_emojiCandidates.begin(), m_emojiCandidates.end(), text) != m_emojiCandidates.end()) {

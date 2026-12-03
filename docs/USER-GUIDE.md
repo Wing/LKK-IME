@@ -66,6 +66,36 @@ favorite symbols, background and font choices, configurable menu shortcuts,
 per-app layout/appearance/Emoji overrides, backups, and seven-day character
 count trends. Per-app profiles do not change the global input mode.
 
+## 0.3: optional smart typing and local tools
+
+General → Advanced Features offers independent opt-in Shift toggling (when no
+composition or candidate panel is active), temporary English (`Control + Command + /`
+by default, returns on space, Enter or Escape), smart boundary spacing,
+paired punctuation on compatible clients, phonetic fallback, and privacy mode.
+The current mode is shown in the input menu, separate menu-bar indicator and a transient A/中 notification;
+the system input source icon remains fixed. Smart spacing never rewrites existing
+text, only operates at tracked adjacent Chinese/English letter boundaries, skips
+common code editors and terminals, supports per-app disabling and a temporary
+bypass (Control + Command + semicolon by default). Digits are not forced to have
+spaces. Privacy mode pauses new learning, phrase creation, Emoji history and
+word counts. Existing data is not deleted.
+
+Set the preferred Emoji skin tone, customize three candidate colors with a live
+sample preview, import/export contrast-checked themes and migrate primary native
+and advanced settings (vocabulary backups remain separate). Quick phrase variables
+`{date}`, `{time}`, `{datetime}` and `{year}` expand when selected.
+
+One-Key adds a local calculator (`128*1.05`), units (`10 km mi`), Unicode (`U+1F49C`)
+and reference currency conversions (`100 USD TWD`). Explicitly update the fixed
+TWD reference table in Advanced Features first. [Frankfurter](https://frankfurter.dev/)
+rates are dated references, not live trading or bank quotes. Converted amounts
+and queries stay offline. For actual Bank of Taiwan quotes use its [official
+site](https://rate.bot.com.tw/xrt/).
+
+Annual review uses locally collected monthly totals from 0.3 onward, only when
+Word Count is enabled. Optional logo animation and thousand-character milestone
+messages respect Reduce Motion.
+
 ## Updates and support
 
 Software Update checks the GitHub release manifest. A package must pass

@@ -16,6 +16,12 @@ Evaluate ranking against a reproducible, synthetic Traditional Chinese corpus.
 Phrase-derived context estimates supplement the original engine's local
 personalization; a measured licensed corpus may improve quality later.
 
+0.3 adds cache eviction correctness, opt-in phonetic fallback, optional English
+switching/spacing, privacy controls, skin-tone preference, local utilities, theme
+exchange, settings migration, and monthly aggregate review. Next: measured
+ranking quality, broader client compatibility, grid picker, dynamic mode icon
+through supported macOS mechanisms, and more complete typing-session tests.
+
 ## Emoji (development implementation)
 
 Two complementary modes: contextual emoji candidates alongside normal words,

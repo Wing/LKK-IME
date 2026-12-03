@@ -27,6 +27,7 @@ void YKAFWordCountContext::startSession(OVLoaderService* loaderService)
 
 bool YKAFWordCountContext::handleDirectText(const string& text, OVTextBuffer* readingText, OVTextBuffer* composingText, OVCandidateService* candidateService, OVLoaderService* loaderService)
 {
+    if (loaderService && loaderService->loaderSpecificDataObjectForName("LKKPrivacyMode")) return false;
 	size_t cpc = OVUTF8Helper::SplitStringByCodePoint(text).size();	
     m_module->addSessionCharCount(m_sessionStartTime, cpc);
     // loaderService->logger("YKAFWordCount") << "Text : " << text << ", codepoints: " << cpc << endl;
@@ -43,11 +44,14 @@ void YKAFWordCount::saveConfig(OVKeyValueMap* moduleConfig, OVLoaderService* loa
 {
     // accumulate the total count
     size_t totalCount = moduleConfig->intValueForKey("TotalCount");
+    size_t previousTotal = totalCount;
     // loaderService->logger("YKAFWordCount") << "total count was: " << totalCount;
     totalCount += m_latestSessionCharCount;
     // loaderService->logger("YKAFWordCount") << "total count now: " << totalCount << endl;
 	
     moduleConfig->setKeyIntValue("TotalCount", (int)totalCount);
+    if (loaderService && m_latestSessionCharCount && totalCount/1000>previousTotal/1000)
+        loaderService->loaderSpecificDataObjectForName("LKKWordCountMilestone:"+to_string(totalCount/1000*1000));
     
     // get the weekly record
     time_t todayStart = OVDateTimeHelper::GetTimeIntervalSince1970AtBeginningOfTodayLocalTime();
@@ -97,6 +101,20 @@ void YKAFWordCount::saveConfig(OVKeyValueMap* moduleConfig, OVLoaderService* loa
     moduleConfig->setKeyStringValue("TodayTimestamp", sst2.str());
     moduleConfig->setKeyStringValue("WeeklyCount", sst3.str());
     moduleConfig->setKeyStringValue("WeeklyRecord", OVStringHelper::Join(newRecord, ","));
+
+    // Monthly local aggregate; no typed text, application identifiers or event times.
+    if (m_latestSessionCharCount) {
+        struct tm local; if (localtime_r(&todayStart,&local)) {
+            char month[8]; strftime(month,sizeof(month),"%Y-%m",&local);
+            vector<string> old=OVStringHelper::Split(moduleConfig->stringValueForKey("MonthlyRecord"),',');
+            map<string,size_t> monthly;
+            for(size_t i=0;i+1<old.size();i+=2) if(old[i].size()==7) monthly[old[i]]=strtoull(old[i+1].c_str(),0,10);
+            monthly[month]+=m_latestSessionCharCount;
+            while(monthly.size()>24) monthly.erase(monthly.begin());
+            vector<string> record; for(const auto& item:monthly) { record.push_back(item.first); record.push_back(to_string(item.second)); }
+            moduleConfig->setKeyStringValue("MonthlyRecord",OVStringHelper::Join(record,","));
+        }
+    }
 	
     m_latestSessionCharCount = 0;
 }

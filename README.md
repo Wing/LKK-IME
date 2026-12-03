@@ -20,6 +20,8 @@ LKK is an open-source Traditional Chinese input method derived from Yahoo! KeyKe
 - 候選字配色主題及天使／惡魔 Logo / Candidate color themes and angel/devil branding.
 - 本機 Emoji 候選、中文搜尋、分類與最近使用 / Local Emoji suggestions, Chinese search, categories and recents.
 - 進階設定、快速短語、符號收藏、快捷鍵、個別 App 外觀及本機統計 / Advanced settings, snippets, symbol favorites, configurable shortcuts, per-app appearance and local statistics.
+- 選用的 Shift 中英切換、暫時英文、智慧間距、注音容錯、成對標點及隱私模式 / Optional Shift mode switching, temporary English, smart spacing, phonetic fallback, paired punctuation and privacy mode.
+- Emoji 膚色偏好、色彩主題編輯、設定遷移、一點通本機工具 / Emoji skin-tone preference, custom theme editing, settings migration and local One-Key utilities.
 - 不使用已停止的 Yahoo 線上服務或遙測 / No retired Yahoo online services or telemetry.
 
 ## 建置 / Build

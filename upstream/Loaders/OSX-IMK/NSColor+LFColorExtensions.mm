@@ -3,11 +3,13 @@
 #import "NSColor+LFColorExtensions.h"
 #import "OpenVanillaLoader.h"
 #import "NSStringExtension.h"
+#import "LKKFeatureSettings.h"
 
 @implementation NSColor(LFColorExtensions)
 
 + (NSColor *)highlightGradientFromColor
 {
+	NSColor *theme = LKKThemeColor(@"Accent",nil); if(theme) return theme;
 	PVPlistValue* dict = [OpenVanillaLoader sharedLoader]->configRootDictionary();
 	if (dict) {
 		PVPlistValue* colorValue = dict->valueForKey("HighlightColor");

@@ -2,6 +2,7 @@
 #ifndef LKK_FEATURE_SETTINGS_H
 #define LKK_FEATURE_SETTINGS_H
 #import <Cocoa/Cocoa.h>
+#include <math.h>
 
 static CFStringRef const LKKFeatureDomain = CFSTR("io.github.wing.lkkime.features");
 static id LKKFeatureValue(NSString *key, id fallback) {
@@ -21,6 +22,32 @@ static NSDictionary *LKKAppProfile(NSString *bundleID) {
 }
 static NSDictionary *LKKFrontAppProfile(void) {
     return LKKAppProfile([[[NSWorkspace sharedWorkspace] frontmostApplication] bundleIdentifier]);
+}
+static BOOL LKKPrivacyMode(void) { return [LKKFeatureValue(@"PrivacyMode",@NO) boolValue]; }
+static BOOL LKKOption(NSString *key) { return [LKKFeatureValue(key,@NO) boolValue]; }
+static NSColor *LKKColorFromHex(NSString *hex) {
+    if (![hex isKindOfClass:[NSString class]] || hex.length!=6 || [hex rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"] invertedSet]].location!=NSNotFound) return nil;
+    unsigned int n=0; if(![[NSScanner scannerWithString:hex] scanHexInt:&n]) return nil;
+    return [NSColor colorWithSRGBRed:((n>>16)&255)/255.0 green:((n>>8)&255)/255.0 blue:(n&255)/255.0 alpha:1];
+}
+static NSString *LKKHexColor(NSColor *color) {
+    color=[color colorUsingColorSpace:[NSColorSpace sRGBColorSpace]]; if(!color) return nil;
+    return [NSString stringWithFormat:@"%02X%02X%02X",(int)round(color.redComponent*255),(int)round(color.greenComponent*255),(int)round(color.blueComponent*255)];
+}
+static NSDictionary *LKKValidatedTheme(id theme) {
+    if(![theme isKindOfClass:[NSDictionary class]]) return nil;
+    NSColor *bg=LKKColorFromHex(theme[@"Background"]),*fg=LKKColorFromHex(theme[@"Foreground"]),*accent=LKKColorFromHex(theme[@"Accent"]);
+    if(!bg||!fg||!accent) return nil;
+    CGFloat (^lum)(NSColor*)=^CGFloat(NSColor *c){CGFloat v[]={c.redComponent,c.greenComponent,c.blueComponent}; for(int i=0;i<3;i++)v[i]=v[i]<=0.04045?v[i]/12.92:pow((v[i]+0.055)/1.055,2.4); return 0.2126*v[0]+0.7152*v[1]+0.0722*v[2];};
+    CGFloat a=lum(bg),b=lum(fg),h=lum(accent);
+    if((MAX(a,b)+0.05)/(MIN(a,b)+0.05)<4.5 || 1.05/(h+0.05)<4.5) return nil;
+    return @{@"Background":LKKHexColor(bg),@"Foreground":LKKHexColor(fg),@"Accent":LKKHexColor(accent)};
+}
+static NSColor *LKKThemeColor(NSString *key,NSColor *fallback) {
+    id theme=LKKFeatureValue(@"Theme",@{}); return LKKColorFromHex([theme isKindOfClass:[NSDictionary class]]?theme[key]:nil) ?: fallback;
+}
+static NSArray *LKKPortableKeys(void) {
+    return @[@"EmojiSuggestions",@"EmojiSkinTone",@"Shortcuts",@"CandidateAppearance",@"CandidateFontSize",@"QuickPhrases",@"CustomSymbols",@"FavoriteSymbols",@"AppProfiles",@"PrivacyMode",@"ShiftToggle",@"TemporaryEnglish",@"SmartSpacing",@"SmartPunctuation",@"PhoneticTolerance",@"Theme",@"Animations"];
 }
 static BOOL LKKEmojiSuggestionsEnabled(void) {
     NSString *override = [LKKFrontAppProfile() objectForKey:@"Emoji"];

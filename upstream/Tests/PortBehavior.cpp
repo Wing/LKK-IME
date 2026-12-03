@@ -21,15 +21,17 @@ public:
         if (name == "LKKEmojiGroups") return new std::vector<std::string>{"Smileys & Emotion\t表情"};
         if (name == "LKKEmojiGroup:Smileys & Emotion" || name == "LKKEmojiSearch:你好")
             return new std::vector<std::string>{"💜\t紫色愛心"};
+        if (name == "LKKLocalTool:Calculator:128*1.05") return new std::vector<std::string>{"134.4"};
         if (name == "OneKeyDataCopy") {
             auto* data = new PVPlistValue(PVPlistValue::Dictionary);
             PVPlistValue features(PVPlistValue::Array);
-            for (const auto& action : {"EmojiBrowse","EmojiSearch"}) {
+            for (const auto& action : {"EmojiBrowse","EmojiSearch","Calculator"}) {
                 PVPlistValue feature(PVPlistValue::Dictionary);
                 feature.setKeyValue("Title",action);
                 feature.setKeyValue("Action",action);
                 feature.setKeyValue("IsVendorFeature","true");
-                if (std::string(action)=="EmojiSearch") feature.setKeyValue("RequiresInput","true");
+                if (std::string(action)=="EmojiSearch" || std::string(action)=="Calculator") feature.setKeyValue("RequiresInput","true");
+                if (std::string(action)=="Calculator") feature.setKeyValue("RecordsKeyStrokeOnly","true");
                 features.addArrayElement(&feature);
             }
             data->setKeyValue("Features",&features);
@@ -115,6 +117,11 @@ static void testLearningAndContext(const std::string& modelPath) {
         LanguageModel learned(local.get(), nullptr, false, false, false, true, true);
         learned.cacheOverrideSelection(right, "郝");
         learned.cacheUserBigram(learned.combineBigramQueryString(left,right), "你", "郝");
+        learned.setLearningSuppressed(true);
+        learned.cacheOverrideSelection(right,"好");
+        learned.removeCachedSelection(right);
+        learned.cacheUserBigram(learned.combineBigramQueryString(left,right),"你","好");
+        require(learned.fetchCachedOverrideSelection(right)=="郝","Privacy mode must preserve existing learning without recording new selections");
         require(learned.saveUserBigramCacheAndCandidateOverrideCache(true,true), "Could not save learned selection");
     }
     {
@@ -126,6 +133,9 @@ static void testLearningAndContext(const std::string& modelPath) {
         require(!choices.empty() && choices[0].current == "郝", "Learned bigram did not reload");
     }
     std::cout << "PASS: phrase-derived context and persisted local learning\n";
+    Manjusri::DataCache<std::string,std::string> cache(2);
+    cache.forcePush("a","old"); cache.forcePush("b","b"); cache.forcePush("a","new"); cache.forcePush("c","c");
+    require(cache.find("a")!=cache.end() && cache.find("a")->second=="new" && cache.find("b")==cache.end(),"Recently refreshed candidate cache must not be evicted by duplicate queue entry");
 }
 
 int main(int argc, char** argv) {
@@ -240,6 +250,11 @@ int main(int argc, char** argv) {
         require(press(*context,OVKeyCode::Return),"Emoji query search failed");
         require(browse->isInControl() && press(*context,'1'),"Emoji search results unavailable");
         require(context->composingText()->composedCommittedText()=="💜","Emoji search commit mismatch");
+        context->composingText()->finishCommit(); context->clear();
+        require(press(*context,'`') && press(*context,'3'),"One-Key Calculator entry failed");
+        for(char key:std::string("128*1.05"))require(press(*context,key,key=='*'?OVKeyMask::Shift:0),"Calculator key failed");
+        require(press(*context,OVKeyCode::Return) && browse->isInControl() && press(*context,'1'),"Calculator result panel failed");
+        require(context->composingText()->composedCommittedText()=="134.4","One-Key Calculator commit mismatch");
         context->deactivate();
         context.reset();
         service.setHookedServiceDelegate(nullptr);

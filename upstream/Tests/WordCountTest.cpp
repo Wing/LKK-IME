@@ -17,7 +17,8 @@ int main() {
     context.handleDirectText("測試", nullptr, nullptr, nullptr, nullptr);
     counter.saveConfig(&map, nullptr);
     if (map.intValueForKey("TotalCount") != 4 || map.intValueForKey("WeeklyCount") != 4) return 3;
-    for (const char *key : {"TotalCount","TodayCount","WeeklyCount","WeeklyRecord","TodayTimestamp"})
+    if (map.stringValueForKey("MonthlyRecord").find(",4")==std::string::npos) return 5;
+    for (const char *key : {"TotalCount","TodayCount","WeeklyCount","WeeklyRecord","TodayTimestamp","MonthlyRecord"})
         map.setKeyStringValue(key,"0");
     counter.saveConfig(&map,nullptr);
     if (map.intValueForKey("TotalCount") != 0 || map.intValueForKey("TodayCount") != 0) return 4;

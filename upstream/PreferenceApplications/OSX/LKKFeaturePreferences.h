@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Native settings dialogs; included by TakaoPreference.m only.
 #import "../../Loaders/OSX-IMK/LKKFeatureSettings.h"
+#import "../../Loaders/OSX-IMK/LKKLocalTools.h"
 
 static NSTextField *LKKLabel(NSString *title, NSRect frame, NSView *view) {
     NSTextField *label = [NSTextField labelWithString:NSLocalizedString(title,nil)];
@@ -33,12 +34,48 @@ static void LKKMessage(NSString *title, NSString *detail) {
     [alert runModal];
 }
 
+static NSArray *LKKNativeSettingFiles(void) {
+    return @[@"io.github.wing.lkkime.plist",@"io.github.wing.lkkime.TraditionalMandarin.plist",@"io.github.wing.lkkime.SmartMandarin.plist",@"io.github.wing.lkkime.Generic-cj-cin.plist",@"io.github.wing.lkkime.Generic-simplex-cin.plist",@"io.github.wing.lkkime.OneKey.plist"];
+}
+static NSString *LKKNativeSettingPath(NSString *name) { return [[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Preferences"] stringByAppendingPathComponent:name]; }
+static NSDictionary *LKKNativeSettings(id original) {
+    if(![original isKindOfClass:[NSDictionary class]]) return @{};
+    NSArray *keys=@[@"ActivatedAroundFilters",@"ActivatedOutputFilters",@"CandidateCursorAtEndOfTargetBlock",@"CandidateSelectionKeys",@"ClearComposingTextWithEsc",@"ClearReadingBufferAtCompositionError",@"ComposeWhileTyping",@"ComposingTextBufferSize",@"HighlightColor",@"KeyboardLayout",@"ModulesSuppressedFromUI",@"OneDimensionalCandidatePanelStyle",@"PrimaryInputMethod",@"ShouldCheckUpdateOnLaunch",@"ShouldCommitAtMaximumRadicalLength",@"ShouldPlaySoundOnTypingError",@"ShouldUseAllUnicodePlanes",@"ShowCandidateListWithSpace",@"ToggleInputMethodWithControlBackslash",@"UseCharactersSupportedByEncoding",@"UseDynamicFrequency",@"UseOverrideTable",@"ShortcutKey",@"CandidateTextFontHeight"];
+    NSMutableDictionary *result=[NSMutableDictionary dictionary];
+    for(NSString *key in keys){id v=original[key]; if(!v)continue;
+        if([@[@"ActivatedAroundFilters",@"ActivatedOutputFilters",@"ModulesSuppressedFromUI"] containsObject:key]){if(![v isKindOfClass:[NSArray class]]||[v count]>32)continue; BOOL okay=YES; for(id item in v)if(![item isKindOfClass:[NSString class]]||[item length]>100){okay=NO;break;} if(okay)result[key]=v;}
+        else if(([v isKindOfClass:[NSString class]]&&[v length]<=128)||[v isKindOfClass:[NSNumber class]])result[key]=v;
+    }
+    return result;
+}
+
+@interface LKKThemePreview : NSObject
+@property(assign) NSColorWell *background;
+@property(assign) NSColorWell *foreground;
+@property(assign) NSColorWell *accent;
+@property(assign) NSTextField *sample;
+@property(assign) NSTextField *selected;
+- (void)refresh:(id)sender;
+@end
+@implementation LKKThemePreview
+- (void)refresh:(id)sender { self.sample.backgroundColor=self.background.color; self.sample.textColor=self.foreground.color; self.selected.backgroundColor=self.accent.color; self.selected.textColor=[NSColor whiteColor]; }
+@end
+
 @implementation TakaoPreference (LKKFeatures)
 - (void)showAdvancedFeatures:(NSButton *)sender
 {
     NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
     NSArray *items = @[
         @[@"Emoji and shortcuts",@"editEmojiAndShortcuts:",@""],
+        @[@"智慧輸入與隱私",@"editSmartInput:",@""],
+        @[@"Emoji 膚色偏好",@"editSkinTone:",@""],
+        @[@"主題編輯與預覽",@"editTheme:",@""],
+        @[@"匯出主題",@"exportTheme:",@""],
+        @[@"匯入主題",@"importTheme:",@""],
+        @[@"更新匯率資料",@"refreshRates:",@""],
+        @[@"匯出完整設定",@"exportSettings:",@""],
+        @[@"匯入完整設定",@"importSettings:",@""],
+        @[@"輸入年度回顧",@"annualReview:",@""],
         @[@"Candidate appearance",@"editCandidateAppearance:",@""],
         @[@"Quick phrases",@"editLocalList:",@"QuickPhrases"],
         @[@"Custom symbols",@"editLocalList:",@"CustomSymbols"],
@@ -57,6 +94,102 @@ static void LKKMessage(NSString *title, NSString *detail) {
         [menu addItem:item];
     }
     [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,NSHeight([sender bounds])) inView:sender];
+}
+
+- (void)editSmartInput:(id)sender
+{
+    NSArray *keys=@[@"ShiftToggle",@"TemporaryEnglish",@"SmartSpacing",@"SmartPunctuation",@"PhoneticTolerance",@"PrivacyMode",@"Animations"];
+    NSArray *titles=@[@"單按 Shift 切換中英（無組字時）",@"Control + Command + / 暫時英文",@"中英文交界智慧空格（Ctrl+Cmd+; 暫停）",@"成對標點（相容 App）",@"注音無精確解時容錯",@"隱私模式：暫停學習和使用統計",@"Logo 動畫與里程碑彩蛋"];
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,380,235)] autorelease]; NSMutableArray *buttons=[NSMutableArray array];
+    for(NSUInteger i=0;i<keys.count;i++){NSButton *b=[NSButton checkboxWithTitle:titles[i] target:nil action:nil]; b.frame=NSMakeRect(0,203-i*32,380,28); b.state=[LKKFeatureValue(keys[i],i==6?@YES:@NO) boolValue]?NSControlStateValueOn:NSControlStateValueOff; [view addSubview:b]; [buttons addObject:b];}
+    if([LKKDialog(@"智慧輸入與隱私",view,NO) runModal]==NSAlertFirstButtonReturn) for(NSUInteger i=0;i<keys.count;i++) LKKSetFeatureValue(keys[i],@([(NSButton*)buttons[i] state]==NSControlStateValueOn));
+}
+- (void)editSkinTone:(id)sender
+{
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,320,40)] autorelease];
+    NSArray *values=@[@0,@1,@2,@3,@4,@5];
+    NSPopUpButton *popup=LKKPopup(@[@"✋ 預設",@"✋🏻 淺膚色",@"✋🏼 中淺膚色",@"✋🏽 中等膚色",@"✋🏾 中深膚色",@"✋🏿 深膚色"],values,LKKFeatureValue(@"EmojiSkinTone",@0),NSMakeRect(0,4,310,30),view);
+    if([LKKDialog(@"Emoji 膚色偏好",view,NO) runModal]==NSAlertFirstButtonReturn) LKKSetFeatureValue(@"EmojiSkinTone",values[popup.indexOfSelectedItem]);
+}
+- (void)editTheme:(id)sender
+{
+    NSDictionary *theme=LKKValidatedTheme(LKKFeatureValue(@"Theme",@{})) ?: @{@"Background":@"20162D",@"Foreground":@"FFFFFF",@"Accent":@"603A91"};
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,350,200)] autorelease];
+    LKKThemePreview *preview=[[[LKKThemePreview alloc] init] autorelease]; NSMutableArray *wells=[NSMutableArray array];
+    NSArray *keys=@[@"Background",@"Foreground",@"Accent"],*labels=@[@"背景",@"文字",@"選取色"];
+    for(NSUInteger i=0;i<3;i++){LKKLabel(labels[i],NSMakeRect(0,166-i*36,140,26),view); NSColorWell *well=[[[NSColorWell alloc] initWithFrame:NSMakeRect(155,166-i*36,170,28)] autorelease]; well.color=LKKColorFromHex(theme[keys[i]]); well.target=preview; well.action=@selector(refresh:); [view addSubview:well]; [wells addObject:well];}
+    preview.background=wells[0]; preview.foreground=wells[1]; preview.accent=wells[2];
+    preview.sample=LKKLabel(@"  1  傳奇    2  輸入法",NSMakeRect(0,48,350,32),view); preview.sample.drawsBackground=YES; preview.sample.font=[NSFont systemFontOfSize:22];
+    preview.selected=LKKLabel(@"  3  你好    💜",NSMakeRect(0,12,350,32),view); preview.selected.drawsBackground=YES; preview.selected.font=[NSFont systemFontOfSize:22]; [preview refresh:nil];
+    NSAlert *alert=LKKDialog(@"主題編輯與預覽",view,YES); [[alert.buttons objectAtIndex:1] setTitle:@"恢復經典"];
+    NSModalResponse response=[alert runModal]; if(response==NSAlertSecondButtonReturn){LKKSetFeatureValue(@"Theme",nil);return;} if(response!=NSAlertFirstButtonReturn)return;
+    NSMutableDictionary *colors=[NSMutableDictionary dictionary]; for(NSUInteger i=0;i<keys.count;i++){NSString *hex=LKKHexColor([(NSColorWell*)wells[i] color]); if(hex)colors[keys[i]]=hex;}
+    NSDictionary *validated=LKKValidatedTheme(colors); if(validated)LKKSetFeatureValue(@"Theme",validated); else LKKMessage(@"色彩對比不足",@"請提高文字與背景、白色文字與選取色的對比。");
+}
+- (void)exportTheme:(id)sender
+{
+    NSDictionary *theme=LKKValidatedTheme(LKKFeatureValue(@"Theme",@{})); if(!theme){LKKMessage(@"尚未設定自訂主題",nil);return;}
+    NSSavePanel *panel=[NSSavePanel savePanel]; panel.nameFieldStringValue=@"LKK-Theme.plist"; if([panel runModal]==NSModalResponseOK && ![theme writeToURL:panel.URL error:NULL])LKKMessage(@"匯出失敗",nil);
+}
+- (void)importTheme:(id)sender
+{
+    NSOpenPanel *panel=[NSOpenPanel openPanel]; panel.allowedFileTypes=@[@"plist"]; if([panel runModal]!=NSModalResponseOK)return;
+    NSNumber *size=nil; [panel.URL getResourceValue:&size forKey:NSURLFileSizeKey error:NULL]; NSDictionary *theme=size.unsignedLongLongValue<=4096?LKKValidatedTheme([NSDictionary dictionaryWithContentsOfURL:panel.URL]):nil;
+    if(theme)LKKSetFeatureValue(@"Theme",theme);else LKKMessage(@"主題格式無效或色彩對比不足",nil);
+}
+- (void)refreshRates:(id)sender
+{
+    NSAlert *alert=[[[NSAlert alloc] init] autorelease]; alert.messageText=@"更新匯率資料"; alert.informativeText=@"向 Frankfurter 下載固定 TWD 公開參考匯率表，不傳送輸入內容或金額。非即時交易牌價。"; [alert addButtonWithTitle:@"更新"]; [alert addButtonWithTitle:@"取消"]; if([alert runModal]!=NSAlertFirstButtonReturn)return;
+    NSURLSessionConfiguration *configuration=[NSURLSessionConfiguration ephemeralSessionConfiguration]; configuration.timeoutIntervalForRequest=15; configuration.HTTPCookieStorage=nil; configuration.URLCache=nil;
+    NSURLSession *session=[NSURLSession sessionWithConfiguration:configuration];
+    [[session dataTaskWithURL:[NSURL URLWithString:@"https://api.frankfurter.dev/v2/rates?base=TWD"] completionHandler:^(NSData *data,NSURLResponse *response,NSError *error){
+        NSDictionary *rates=!error && [(NSHTTPURLResponse*)response statusCode]==200?LKKParseRates(data):nil;
+        dispatch_async(dispatch_get_main_queue(),^{if(rates){LKKSetFeatureValue(@"CurrencyRates",rates); LKKSetFeatureValue(@"CurrencyFetched",[NSDate date]); LKKMessage(@"匯率資料已更新",@"一點通 → 匯率換算，例如 100 USD TWD。參考匯率，不是臺銀實際買賣價。");}else LKKMessage(@"更新失敗",@"保留既有離線匯率資料。請稍後重試。");});
+        [session finishTasksAndInvalidate];
+    }] resume];
+}
+- (void)exportSettings:(id)sender
+{
+    NSMutableDictionary *settings=[NSMutableDictionary dictionary]; for(NSString *key in LKKPortableKeys()){id value=LKKFeatureValue(key,nil); if(value)settings[key]=value;}
+    NSMutableDictionary *native=[NSMutableDictionary dictionary]; for(NSString *name in LKKNativeSettingFiles())native[name]=LKKNativeSettings([NSDictionary dictionaryWithContentsOfFile:LKKNativeSettingPath(name)]);
+    NSSavePanel *panel=[NSSavePanel savePanel]; panel.nameFieldStringValue=@"LKK-Settings.plist";
+    if([panel runModal]==NSModalResponseOK){NSDictionary *record=@{@"Version":@2,@"Settings":settings,@"Native":native,@"Brand":@(LKKBrandMode())}; NSData *data=[NSPropertyListSerialization dataWithPropertyList:record format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL]; if([data writeToURL:panel.URL options:NSDataWritingAtomic error:NULL])[[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions:@0600} ofItemAtPath:panel.URL.path error:NULL];else LKKMessage(@"匯出失敗",nil);}
+}
+- (void)importSettings:(id)sender
+{
+    NSOpenPanel *panel=[NSOpenPanel openPanel]; panel.allowedFileTypes=@[@"plist"]; if([panel runModal]!=NSModalResponseOK)return;
+    NSNumber *size=nil; [panel.URL getResourceValue:&size forKey:NSURLFileSizeKey error:NULL]; NSDictionary *record=size.unsignedLongLongValue<=1024*1024?[NSDictionary dictionaryWithContentsOfURL:panel.URL]:nil;
+    if(![record[@"Version"] isEqual:@2]||![record[@"Settings"] isKindOfClass:[NSDictionary class]]||![record[@"Native"] isKindOfClass:[NSDictionary class]]){LKKMessage(@"設定檔格式無效",nil);return;}
+    NSDictionary *settings=record[@"Settings"]; NSMutableDictionary *validated=[NSMutableDictionary dictionary];
+    NSArray *bools=@[@"EmojiSuggestions",@"PrivacyMode",@"ShiftToggle",@"TemporaryEnglish",@"SmartSpacing",@"SmartPunctuation",@"PhoneticTolerance",@"Animations"];
+    for(NSString *key in LKKPortableKeys()){id value=settings[key]; if(!value)continue; BOOL ok=NO;
+        if([bools containsObject:key])ok=[value isKindOfClass:[NSNumber class]];
+        else if([key isEqual:@"EmojiSkinTone"])ok=[value isKindOfClass:[NSNumber class]]&&[value integerValue]>=0&&[value integerValue]<=5;
+        else if([key isEqual:@"CandidateFontSize"])ok=[@[@18,@22,@26,@30,@36] containsObject:value];
+        else if([key isEqual:@"CandidateAppearance"])ok=[@[@"classic",@"system",@"light",@"dark"] containsObject:value];
+        else if([key isEqual:@"Theme"]){value=LKKValidatedTheme(value);ok=value!=nil;}
+        else if([@[@"QuickPhrases",@"CustomSymbols",@"FavoriteSymbols"] containsObject:key]){ok=[value isKindOfClass:[NSArray class]]&&[value count]<=300; if(ok)for(id item in value)if(![item isKindOfClass:[NSString class]]||[item length]>512){ok=NO;break;}}
+        else if([key isEqual:@"Shortcuts"]){ok=[value isKindOfClass:[NSDictionary class]]; if(ok)for(id k in value)if(![@[@"EmojiSearch",@"EmojiBrowse",@"Symbols",@"Conversion",@"FullWidth",@"TemporaryEnglish",@"SpacingBypass"] containsObject:k]||![value[k] isKindOfClass:[NSString class]]||[value[k] length]!=1||[value[k] characterAtIndex:0]<32||[value[k] characterAtIndex:0]>126){ok=NO;break;}}
+        else if([key isEqual:@"AppProfiles"]){ok=[value isKindOfClass:[NSDictionary class]]&&[value count]<=200; NSDictionary *allowed=@{@"Style":@[@"follow",@"vertical",@"horizontal"],@"Emoji":@[@"follow",@"on",@"off"],@"Appearance":@[@"follow",@"classic",@"system",@"light",@"dark"],@"FontSize":@[@0,@18,@22,@26,@30,@36],@"Spacing":@[@"follow",@"off"]}; if(ok)for(id k in value){id profile=value[k];if(![k isKindOfClass:[NSString class]]||![profile isKindOfClass:[NSDictionary class]]||[k length]>255){ok=NO;break;} for(id field in profile){if(![allowed[field] containsObject:profile[field]]){ok=NO;break;}}if(!ok)break;}}
+        if(!ok){LKKMessage(@"設定檔包含無效資料",nil);return;} validated[key]=value;
+    }
+    NSDictionary *native=record[@"Native"]; NSMutableDictionary *files=[NSMutableDictionary dictionary];
+    for(NSString *name in LKKNativeSettingFiles()) { id value=native[name]; if(!value)continue; if(![value isKindOfClass:[NSDictionary class]]){LKKMessage(@"原始設定格式無效",nil);return;} NSDictionary *safe=LKKNativeSettings(value); if(safe.count!=[value count]){LKKMessage(@"原始設定格式無效",nil);return;} files[name]=safe; }
+    NSAlert *alert=LKKDialog(@"匯入完整設定",nil,NO); alert.informativeText=@"將以選取檔案的原始與擴充設定覆蓋本機同名項目。詞庫請另使用詞庫備份。"; if([alert runModal]!=NSAlertFirstButtonReturn)return;
+    // Keep existing unrelated keys. Prepare all originals before changing any file.
+    NSMutableDictionary *originals=[NSMutableDictionary dictionary],*changes=[NSMutableDictionary dictionary];
+    for(NSString *name in files){NSString *path=LKKNativeSettingPath(name); NSDictionary *old=[NSDictionary dictionaryWithContentsOfFile:path] ?: @{}; originals[name]=old; NSMutableDictionary *merged=[NSMutableDictionary dictionaryWithDictionary:old];[merged addEntriesFromDictionary:files[name]];changes[name]=merged;}
+    NSMutableArray *written=[NSMutableArray array]; for(NSString *name in changes){if(![changes[name] writeToFile:LKKNativeSettingPath(name) atomically:YES]){for(NSString *previous in written)[originals[previous] writeToFile:LKKNativeSettingPath(previous) atomically:YES];LKKMessage(@"原始設定匯入失敗",name);return;}[written addObject:name];}
+    for(NSString *key in validated)LKKSetFeatureValue(key,validated[key]); if([record[@"Brand"] isKindOfClass:[NSNumber class]])LKKSetBrandMode([record[@"Brand"] integerValue]);
+    LKKMessage(@"設定已匯入",@"請重新開啟偏好設定及切換輸入法，使所有原始設定重新載入。");
+}
+- (void)annualReview:(id)sender
+{
+    NSDictionary *stats=[NSDictionary dictionaryWithContentsOfFile:[[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Preferences"] stringByAppendingPathComponent:@"io.github.wing.lkkime.YKAFWordCount.plist"]] ?: @{};
+    NSArray *parts=[stats[@"MonthlyRecord"] componentsSeparatedByString:@","] ?: @[]; NSMutableDictionary *months=[NSMutableDictionary dictionary]; for(NSUInteger i=0;i+1<parts.count;i+=2)months[parts[i]]=parts[i+1];
+    NSInteger year=[[NSCalendar currentCalendar] component:NSCalendarUnitYear fromDate:[NSDate date]];
+    NSMutableString *report=[NSMutableString string]; long long total=0; for(NSInteger m=1;m<=12;m++){NSString *key=[NSString stringWithFormat:@"%ld-%02ld",(long)year,(long)m]; long long count=[months[key] longLongValue]; total+=count; [report appendFormat:@"%@  %@\n",key,months[key] ?: @"—"];}
+    [report appendFormat:@"\n本年度已記錄：%lld 字元\n僅統計安裝新版後且啟用字數統計的期間。",total]; LKKMessage(@"輸入年度回顧",report);
 }
 
 - (void)editLocalList:(NSMenuItem *)sender
@@ -81,18 +214,18 @@ static void LKKMessage(NSString *title, NSString *detail) {
 
 - (void)editEmojiAndShortcuts:(id)sender
 {
-    NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0,0,385,245)] autorelease];
+    NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0,0,385,305)] autorelease];
     NSButton *enabled = [NSButton checkboxWithTitle:NSLocalizedString(@"Suggest Emoji in word candidates",nil) target:nil action:nil];
-    [enabled setFrame:NSMakeRect(4,210,375,26)];
+    [enabled setFrame:NSMakeRect(4,270,375,26)];
     [enabled setState:[LKKFeatureValue(@"EmojiSuggestions",@YES) boolValue] ? NSControlStateValueOn : NSControlStateValueOff];
     [view addSubview:enabled];
-    LKKLabel(@"Control + Command shortcuts; one ASCII key",NSMakeRect(4,182,375,22),view);
-    NSArray *keys = @[@"EmojiSearch",@"EmojiBrowse",@"Symbols",@"Conversion",@"FullWidth"];
-    NSArray *defaults = @[@"e",@"b",@".",@"g",@" "];
-    NSArray *labels = @[@"Emoji search",@"Emoji categories",@"Symbols",@"Traditional to simplified",@"Full-width (Shift + Command)"];
+    LKKLabel(@"Control + Command shortcuts; one ASCII key",NSMakeRect(4,242,375,22),view);
+    NSArray *keys = @[@"EmojiSearch",@"EmojiBrowse",@"Symbols",@"Conversion",@"TemporaryEnglish",@"SpacingBypass",@"FullWidth"];
+    NSArray *defaults = @[@"e",@"b",@".",@"g",@"/",@";",@" "];
+    NSArray *labels = @[@"Emoji search",@"Emoji categories",@"Symbols",@"Traditional to simplified",@"暫時英文",@"暫停／恢復智慧空格",@"Full-width (Shift + Command)"];
     NSMutableArray *fields = [NSMutableArray array];
     for (NSUInteger i=0;i<keys.count;i++) {
-        CGFloat y = 148 - i*30;
+        CGFloat y = 208 - i*30;
         LKKLabel([labels objectAtIndex:i],NSMakeRect(4,y,280,22),view);
         NSTextField *field = [[[NSTextField alloc] initWithFrame:NSMakeRect(284,y,90,25)] autorelease];
         NSString *value = LKKShortcut([keys objectAtIndex:i],[defaults objectAtIndex:i]);
@@ -107,11 +240,11 @@ static void LKKMessage(NSString *title, NSString *detail) {
         NSString *value = [[(NSTextField *)[fields objectAtIndex:i] stringValue] lowercaseString];
         if ([value isEqualToString:@"space"]) value = @" ";
         if (value.length != 1 || [value characterAtIndex:0] < 32 || [value characterAtIndex:0] > 126 ||
-            (i<4 && [used containsObject:value])) {
+            (i<6 && [used containsObject:value])) {
             LKKMessage(@"Invalid or duplicate shortcut",@"Choose distinct printable ASCII keys.");
             return;
         }
-        if (i<4) [used addObject:value];
+        if (i<6) [used addObject:value];
         [shortcuts setObject:value forKey:[keys objectAtIndex:i]];
     }
     LKKSetFeatureValue(@"Shortcuts",shortcuts);
@@ -145,19 +278,22 @@ static void LKKMessage(NSString *title, NSString *detail) {
     NSString *bundle = [[NSBundle bundleWithURL:[panel URL]] bundleIdentifier];
     if (!bundle.length) { LKKMessage(@"Invalid application",nil); return; }
     NSDictionary *old = LKKAppProfile(bundle);
-    NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0,0,360,174)] autorelease];
-    LKKLabel(@"Candidate layout",NSMakeRect(0,135,170,24),view);
+    NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0,0,360,214)] autorelease];
+    LKKLabel(@"Candidate layout",NSMakeRect(0,175,170,24),view);
     NSArray *styles = @[@"follow",@"vertical",@"horizontal"];
-    NSPopUpButton *style = LKKPopup(@[@"Follow global settings",@"Vertical",@"Horizontal"],styles,[old objectForKey:@"Style"],NSMakeRect(176,135,182,28),view);
-    LKKLabel(@"Emoji suggestions",NSMakeRect(0,95,170,24),view);
+    NSPopUpButton *style = LKKPopup(@[@"Follow global settings",@"Vertical",@"Horizontal"],styles,[old objectForKey:@"Style"],NSMakeRect(176,175,182,28),view);
+    LKKLabel(@"Emoji suggestions",NSMakeRect(0,135,170,24),view);
     NSArray *modes = @[@"follow",@"on",@"off"];
-    NSPopUpButton *emoji = LKKPopup(@[@"Follow global settings",@"Enabled",@"Disabled"],modes,[old objectForKey:@"Emoji"],NSMakeRect(176,95,182,28),view);
-    LKKLabel(@"Candidate background",NSMakeRect(0,55,170,24),view);
+    NSPopUpButton *emoji = LKKPopup(@[@"Follow global settings",@"Enabled",@"Disabled"],modes,[old objectForKey:@"Emoji"],NSMakeRect(176,135,182,28),view);
+    LKKLabel(@"Candidate background",NSMakeRect(0,95,170,24),view);
     NSArray *appearances = @[@"follow",@"classic",@"system",@"light",@"dark"];
-    NSPopUpButton *appearance = LKKPopup(@[@"Follow global settings",@"Classic",@"Follow System",@"Light",@"Dark"],appearances,[old objectForKey:@"Appearance"],NSMakeRect(176,55,182,28),view);
-    LKKLabel(@"Candidate font size",NSMakeRect(0,15,170,24),view);
+    NSPopUpButton *appearance = LKKPopup(@[@"Follow global settings",@"Classic",@"Follow System",@"Light",@"Dark"],appearances,[old objectForKey:@"Appearance"],NSMakeRect(176,95,182,28),view);
+    LKKLabel(@"Candidate font size",NSMakeRect(0,55,170,24),view);
     NSArray *sizes = @[@0,@18,@22,@26,@30,@36];
-    NSPopUpButton *font = LKKPopup(@[@"Follow global settings",@"18",@"22",@"26",@"30",@"36"],sizes,[old objectForKey:@"FontSize"],NSMakeRect(176,15,182,28),view);
+    NSPopUpButton *font = LKKPopup(@[@"Follow global settings",@"18",@"22",@"26",@"30",@"36"],sizes,[old objectForKey:@"FontSize"],NSMakeRect(176,55,182,28),view);
+    LKKLabel(@"智慧中英間距",NSMakeRect(0,15,170,24),view);
+    NSArray *spacingModes=@[@"follow",@"off"];
+    NSPopUpButton *spacing=LKKPopup(@[@"Follow global settings",@"Disabled"],spacingModes,[old objectForKey:@"Spacing"],NSMakeRect(176,15,182,28),view);
     NSAlert *alert = LKKDialog(@"App profiles",view,YES);
     [alert setInformativeText:bundle];
     NSModalResponse response = [alert runModal];
@@ -165,7 +301,7 @@ static void LKKMessage(NSString *title, NSString *detail) {
     id saved = LKKFeatureValue(@"AppProfiles",@{});
     NSMutableDictionary *profiles = [saved isKindOfClass:[NSDictionary class]] ? [NSMutableDictionary dictionaryWithDictionary:saved] : [NSMutableDictionary dictionary];
     if (response == NSAlertSecondButtonReturn) [profiles removeObjectForKey:bundle];
-    else [profiles setObject:@{@"Style":[styles objectAtIndex:[style indexOfSelectedItem]],@"Emoji":[modes objectAtIndex:[emoji indexOfSelectedItem]],@"Appearance":[appearances objectAtIndex:[appearance indexOfSelectedItem]],@"FontSize":[sizes objectAtIndex:[font indexOfSelectedItem]]} forKey:bundle];
+    else [profiles setObject:@{@"Style":[styles objectAtIndex:[style indexOfSelectedItem]],@"Emoji":[modes objectAtIndex:[emoji indexOfSelectedItem]],@"Appearance":[appearances objectAtIndex:[appearance indexOfSelectedItem]],@"FontSize":[sizes objectAtIndex:[font indexOfSelectedItem]],@"Spacing":spacingModes[spacing.indexOfSelectedItem]} forKey:bundle];
     LKKSetFeatureValue(@"AppProfiles",profiles);
 }
 

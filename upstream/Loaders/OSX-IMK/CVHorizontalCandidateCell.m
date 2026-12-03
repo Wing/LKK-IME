@@ -53,7 +53,7 @@
 - (void)drawInteriorWithFrame:(NSRect)cellFrame inView:(NSView *)controlView
 {
     BOOL light = LKKCandidateLight();
-    [_candidateAttributes setValue:(_isHighlighted || !light) ? [NSColor whiteColor] : [NSColor blackColor] forKey:NSForegroundColorAttributeName];
+    [_candidateAttributes setValue:_isHighlighted ? [NSColor whiteColor] : LKKThemeColor(@"Foreground",light ? [NSColor blackColor] : [NSColor whiteColor]) forKey:NSForegroundColorAttributeName];
 	
 	if (_isHighlighted) {
 		NSColor *fromColor = [NSColor highlightGradientFromColor];

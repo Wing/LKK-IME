@@ -90,8 +90,8 @@
     BOOL light = LKKCandidateLight();
     [_backgroundColor release];
     [_foregroundColor release];
-    _backgroundColor = [(light ? [NSColor colorWithWhite:0.97 alpha:1] : [NSColor blackColor]) retain];
-    _foregroundColor = [(light ? [NSColor colorWithWhite:0.12 alpha:1] : [NSColor whiteColor]) retain];
+    _backgroundColor = [LKKThemeColor(@"Background",light ? [NSColor colorWithWhite:0.97 alpha:1] : [NSColor blackColor]) retain];
+    _foregroundColor = [LKKThemeColor(@"Foreground",light ? [NSColor colorWithWhite:0.12 alpha:1] : [NSColor whiteColor]) retain];
     [_background setBackgroundFillColor:_backgroundColor];
     [_background setBorderColor:_foregroundColor];
     [_pageTextField setTextColor:_foregroundColor];

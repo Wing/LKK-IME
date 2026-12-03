@@ -9,6 +9,7 @@
 #import "OVAFBopomofoCorrectionPackage.h"
 #import "OVAFEvalPackage.h"
 #import "CVApplicationController.h"
+#import "CVNotifyController.h"
 
 #import "YKAFOneKeyPackage.h"
 
@@ -25,6 +26,7 @@
 #import "LFUtilities.h"
 #import "LKKEmojiCatalog.h"
 #import "LKKFeatureSettings.h"
+#import "LKKLocalTools.h"
 
 NSString *CVLoaderUpdateCannedMessagesNotification = @"CVLoaderUpdateCannedMessagesNotification";
 
@@ -50,6 +52,32 @@ class CVLoaderHookedServiceDelegate : public PVLoaderHookedServiceDelegate {
 public:
 	virtual void* loaderSpecificDataObjectForName(const string& name)
 	{
+        if (name == "LKKPrivacyMode") return LKKPrivacyMode() ? this : nullptr;
+        if (name.compare(0,22,"LKKWordCountMilestone:")==0) {
+            if (!LKKPrivacyMode() && [LKKFeatureValue(@"Animations",@YES) boolValue] && ![[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion]) {
+                NSString *count=[NSString stringWithUTF8String:name.substr(22).c_str()];
+                [CVNotifyController notify:[NSString stringWithFormat:@"💛  LKK · %@ 字元",count]];
+            }
+            return nullptr;
+        }
+        if (name == "LKKPhoneticTolerance") return LKKOption(@"PhoneticTolerance") ? this : nullptr;
+        if (name.compare(0,13,"LKKLocalTool:")==0) {
+            vector<string> *result = new vector<string>;
+            NSString *request=[NSString stringWithUTF8String:name.substr(13).c_str()];
+            NSRange split=[request rangeOfString:@":"];
+            if(split.location==NSNotFound) return result;
+            NSString *action=[request substringToIndex:split.location],*query=[request substringFromIndex:split.location+1],*value=nil;
+            if([action isEqual:@"Calculator"]) value=LKKCalculate(query);
+            else if([action isEqual:@"Units"]) value=LKKConvertUnits(query);
+            else if([action isEqual:@"Unicode"]) value=LKKUnicodeCharacter(query);
+            else if([action isEqual:@"Currency"]) {
+                NSDictionary *rates=LKKFeatureValue(@"CurrencyRates",@{}); value=LKKCurrencyResult(query,rates);
+                if(value.length) value=[NSString stringWithFormat:@"%@\t%@ · Frankfurter",value,LKKCurrencyDate(query,rates) ?: @""];
+                else [CVNotifyController notify:@"匯率未取得或格式不符。請在進階功能更新匯率資料。"];
+            }
+            if(value.length) result->push_back([value UTF8String]);
+            return result;
+        }
         if (name.compare(0, 17, "LKKEmojiSelected:") == 0) {
             NSString *emoji = [NSString stringWithUTF8String:name.substr(17).c_str()];
             if (emoji) LKKRememberEmoji(emoji);
@@ -86,7 +114,7 @@ public:
             vector<string> *result = new vector<string>;
             for (NSString *phrase in LKKFeatureList(@"QuickPhrases"))
                 if ([phrase isKindOfClass:[NSString class]] && phrase.length && phrase.length <= 512)
-                    result->push_back([phrase UTF8String]);
+                    result->push_back([LKKExpandPhrase(phrase,[NSDate date]) UTF8String]);
             return result;
         }
 		if (name == "OneKeyDataCopy") {
@@ -1200,6 +1228,16 @@ using namespace OpenVanilla;
         phrasesFeature.setKeyValue("Action","QuickPhrases");
         phrasesFeature.setKeyValue("IsVendorFeature","true");
         features.addArrayElement(&phrasesFeature);
+
+        const char *tools[][4] = {{"Calculator","Calculator","快速計算","128*1.05"},{"Units","Unit conversion","單位換算","10 km mi"},{"Unicode","Unicode character","Unicode 字元","U+2764"},{"Currency","Currency conversion","匯率換算","100 USD TWD"}};
+        for (const auto& tool : tools) {
+            PVPlistValue feature(PVPlistValue::Dictionary), title(PVPlistValue::Dictionary), prompt(PVPlistValue::Dictionary);
+            title.setKeyValue("en",tool[1]); title.setKeyValue("zh_TW",tool[2]); title.setKeyValue("zh_CN",tool[2]);
+            prompt.setKeyValue("en",tool[3]); prompt.setKeyValue("zh_TW",tool[3]); prompt.setKeyValue("zh_CN",tool[3]);
+            feature.setKeyValue("Title",&title); feature.setKeyValue("Action",tool[0]); feature.setKeyValue("RequiresInput","true");
+            feature.setKeyValue("RecordsKeyStrokeOnly","true"); feature.setKeyValue("IsVendorFeature","true"); feature.setKeyValue("InputPromptDescription",&prompt);
+            features.addArrayElement(&feature);
+        }
 
         // Optional user snippets may only insert literal local text.
         PVPlistValue *userFeatures = _userOneKeyPlist->rootDictionary()->valueForKey("Features");

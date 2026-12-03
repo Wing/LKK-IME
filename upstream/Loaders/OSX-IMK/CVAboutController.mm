@@ -5,6 +5,7 @@
 #import "OpenVanillaLoader.h"
 #import "Version.h"
 #import "LKKBrandAppearance.h"
+#import "LKKFeatureSettings.h"
 #import <WebKit/WebKit.h>
 
 @implementation CVAboutController
@@ -22,7 +23,7 @@
 - (void)displayBrand:(BOOL)animated
 {
     BOOL devil = LKKBrandIsDevil();
-    BOOL motion = animated && ![[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion];
+    BOOL motion = animated && [LKKFeatureValue(@"Animations",@YES) boolValue] && ![[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion];
     NSString *name = motion ? (devil ? @"motion-devil" : @"motion-angel") : (devil ? @"app-devil" : @"app-angel");
     NSString *path = [[NSBundle mainBundle] pathForResource:name ofType:@"svg" inDirectory:@"Brand"];
     NSString *svg = path ? [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL] : nil;
@@ -78,7 +79,7 @@
     loader->forceWriteModuleConfig("YKAFWordCount");
     PVPlistValue *config = loader->configDictionaryForModule("YKAFWordCount");
     if (!config) return;
-    for (const char *key : {"TotalCount", "TodayCount", "WeeklyCount", "WeeklyRecord", "TodayTimestamp"})
+    for (const char *key : {"TotalCount", "TodayCount", "WeeklyCount", "WeeklyRecord", "TodayTimestamp", "MonthlyRecord"})
         config->setKeyValue(key, "0");
     loader->forceWriteModuleConfig("YKAFWordCount");
     [_wordCountController update];

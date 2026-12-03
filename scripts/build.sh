@@ -39,6 +39,8 @@ xcrun clang++ -arch arm64 -std=c++11 -include unistd.h -F"$PRODUCTS" -I"$SRC/Mod
 build/word-count-test
 xcrun clang -arch arm64 -fblocks -framework Cocoa -framework CoreText "$ROOT/upstream/Tests/EmojiCatalogTest.m" -o build/emoji-catalog-test
 build/emoji-catalog-test "$ROOT/build/EmojiCatalog.json"
+xcrun clang -arch arm64 -fblocks -framework Cocoa "$ROOT/upstream/Tests/LocalToolsTest.m" -o build/local-tools-test
+build/local-tools-test
 mkdir -p "$APP/Contents/Resources/Licenses"
 cp LICENSE "$APP/Contents/Resources/"
 cp docs/THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"

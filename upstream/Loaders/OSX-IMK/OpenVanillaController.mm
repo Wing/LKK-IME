@@ -14,8 +14,21 @@
 #import "LFUtilities.h"
 #import "LKKFeatureSettings.h"
 
+static NSUInteger LKKCharacterKind(unichar c) {
+    if ((c>=0x3400&&c<=0x9fff)||(c>=0xf900&&c<=0xfaff)) return 1;
+    if ((c>='a'&&c<='z')||(c>='A'&&c<='Z')) return 2;
+    return 0;
+}
+
 static OpenVanillaController* OVCActiveContext = nil;
 static id OVCActiveContextSender = nil;
+static NSStatusItem *LKKModeIndicator = nil;
+static void LKKShowModeIndicator(BOOL visible, BOOL english) {
+    if(!visible){if(LKKModeIndicator){[[NSStatusBar systemStatusBar] removeStatusItem:LKKModeIndicator];[LKKModeIndicator release];LKKModeIndicator=nil;}return;}
+    if(!LKKModeIndicator)LKKModeIndicator=[[[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength] retain];
+    LKKModeIndicator.button.title=english?@"A":@"中";
+    LKKModeIndicator.button.toolTip=english?@"LKK · 英文模式":@"LKK · 中文模式";
+}
 
 @implementation OpenVanillaController
 - (void)dealloc
@@ -50,6 +63,7 @@ static id OVCActiveContextSender = nil;
 + (void)setActiveContext:(OpenVanillaController*)context sender:(id)sender
 {
     OVCActiveContext = context;	
+    if(!context)LKKShowModeIndicator(NO,NO);
 	
 	id tmp = OVCActiveContextSender;	
     OVCActiveContextSender = [sender retain];
@@ -272,10 +286,14 @@ static id OVCActiveContextSender = nil;
     [_composingBuffer setString:@""];
     
     _context->activate();
+	_lkkLastKind=0; _lkkLastEnd=NSNotFound; _lkkShiftAlone=NO; _lkkShiftHeld=NO; _lkkSpacingBypass=NO;
+    if (_lkkTemporaryEnglish) _lkkEnglish=NO;
+    _lkkTemporaryEnglish=NO;
 	
 	[[[NSApp delegate] dictionaryController] restoreWindowStatus];
 	[[[NSApp delegate] symbolController] restoreWindowStatus];	
     [OpenVanillaController setActiveContext:self sender:sender];
+    LKKShowModeIndicator(LKKOption(@"ShiftToggle") || LKKOption(@"TemporaryEnglish"),_lkkEnglish);
 }
 - (void)deactivateServer:(id)sender
 {
@@ -307,6 +325,32 @@ static id OVCActiveContextSender = nil;
 	loaderService->setPromptDescription("");
 	loaderService->setLog("");
 }
+- (void)lkkInsert:(NSString *)text sender:(id)sender
+{
+    if (!text.length) return;
+    if (!LKKOption(@"SmartSpacing") || LKKPrivacyMode()) { _lkkLastKind=0; _lkkLastEnd=NSNotFound; [sender insertText:text replacementRange:NSMakeRange(NSNotFound,NSNotFound)]; return; }
+    NSRange selection=NSMakeRange(NSNotFound,0);
+    if ([sender respondsToSelector:@selector(selectedRange)]) selection=[sender selectedRange];
+    if ([sender respondsToSelector:@selector(markedRange)]) { NSRange marked=[sender markedRange]; if(marked.location!=NSNotFound&&marked.length)selection=NSMakeRange(marked.location,0); }
+    NSUInteger first=LKKCharacterKind([text characterAtIndex:0]), last=LKKCharacterKind([text characterAtIndex:text.length-1]);
+    NSString *bundle=[sender bundleIdentifier];
+    BOOL code=[bundle hasPrefix:@"com.apple.dt."] || [bundle hasPrefix:@"com.microsoft.VSCode"] || [bundle containsString:@"Terminal"] || [bundle containsString:@"iterm"];
+    NSString *profile=[LKKAppProfile(bundle) objectForKey:@"Spacing"];
+    BOOL spacing=LKKOption(@"SmartSpacing") && !_lkkSpacingBypass && !LKKPrivacyMode() && !code && ![profile isEqual:@"off"];
+    if (spacing && selection.location!=NSNotFound && selection.location==_lkkLastEnd && selection.length==0 && first && _lkkLastKind && first!=_lkkLastKind) text=[@" " stringByAppendingString:text];
+    [sender insertText:text replacementRange:NSMakeRange(NSNotFound,NSNotFound)];
+    _lkkLastKind=last;
+    if ([sender respondsToSelector:@selector(selectedRange)]) { NSRange after=[sender selectedRange]; _lkkLastEnd=after.length==0?after.location:NSNotFound; }
+    else _lkkLastEnd=NSNotFound;
+}
+- (BOOL)lkkToggleEnglish:(BOOL)temporary sender:(id)sender
+{
+    if (!_context->readingText()->isEmpty() || !_context->composingText()->isEmpty() || [OpenVanillaLoader sharedLoaderService]->prompt().size() || _context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible()) return NO;
+    _lkkEnglish=temporary?YES:!_lkkEnglish; _lkkTemporaryEnglish=temporary;
+    [CVNotifyController notify:_lkkEnglish?@"LKK · A":@"LKK · 中"];
+    LKKShowModeIndicator(YES,_lkkEnglish);
+    return YES;
+}
 - (void)commitComposition:(id)sender 
 {    
     // NSLog(@"commitComposition (client %08x), identifier: %@", sender, [sender bundleIdentifier]);
@@ -334,7 +378,7 @@ static id OVCActiveContextSender = nil;
         // NSLog(@"buffer has something: %@", _composingBuffer);
 		
 		// instead of commit what's remaining on compsing buffer, we ask for residues
-        [sender insertText:_composingBuffer replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
+        [self lkkInsert:_composingBuffer sender:sender];
         [_composingBuffer setString:@""];
     }
     else {
@@ -366,6 +410,14 @@ static id OVCActiveContextSender = nil;
     // NSLog(@"handleEvent (client %08x), type = %08x, modifier = %08x, event: %@", sender, [event type], [event modifierFlags], event);
 	
     if ([event type] == NSFlagsChanged) {
+        if (LKKOption(@"ShiftToggle")) {
+            NSUInteger flags=[event modifierFlags]&NSEventModifierFlagDeviceIndependentFlagsMask;
+            BOOL shift=(flags&NSEventModifierFlagShift)!=0;
+            if (shift && !_lkkShiftHeld && !(flags&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand|NSEventModifierFlagCapsLock)) && ([event keyCode]==56 || [event keyCode]==60)) _lkkShiftAlone=YES;
+            else if (!shift && _lkkShiftAlone && ([event keyCode]==56 || [event keyCode]==60)) { _lkkShiftAlone=NO; [self lkkToggleEnglish:NO sender:sender]; }
+            else _lkkShiftAlone=NO;
+            _lkkShiftHeld=shift;
+        }
         // handles caps lock and shift here
 #if (MAC_OS_X_VERSION_MAX_ALLOWED >= MAC_OS_X_VERSION_10_5)
 		if (!([event modifierFlags] & NSControlKeyMask)) {
@@ -378,6 +430,29 @@ static id OVCActiveContextSender = nil;
 #endif
     }
     else if ([event type] == NSKeyDown) {
+        _lkkShiftAlone=NO;
+        NSUInteger modifiers=[event modifierFlags];
+        NSString *typed=[event characters];
+        BOOL command=(modifiers&(NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption))!=0;
+        if (LKKOption(@"TemporaryEnglish") && (modifiers&NSEventModifierFlagControl) && (modifiers&NSEventModifierFlagCommand) && !(modifiers&(NSEventModifierFlagShift|NSEventModifierFlagOption)) && [[[event charactersIgnoringModifiers] lowercaseString] isEqual:LKKShortcut(@"TemporaryEnglish",@"/")]) return [self lkkToggleEnglish:YES sender:sender];
+        if (LKKOption(@"SmartSpacing") && (modifiers&NSEventModifierFlagControl) && (modifiers&NSEventModifierFlagCommand) && !(modifiers&(NSEventModifierFlagShift|NSEventModifierFlagOption)) && [[[event charactersIgnoringModifiers] lowercaseString] isEqual:LKKShortcut(@"SpacingBypass",@";")]) { _lkkSpacingBypass=!_lkkSpacingBypass; _lkkLastKind=0; [CVNotifyController notify:_lkkSpacingBypass?@"智慧空格：暫停":@"智慧空格：啟用"]; return YES; }
+        if (_lkkEnglish && (LKKOption(@"ShiftToggle") || LKKOption(@"TemporaryEnglish"))) {
+            if (!command && typed.length==1 && [typed characterAtIndex:0]>=32 && [typed characterAtIndex:0]<=126) {
+                [self lkkInsert:typed sender:sender];
+                if (_lkkTemporaryEnglish && [typed isEqual:@" "]) { _lkkEnglish=NO; _lkkTemporaryEnglish=NO; [CVNotifyController notify:@"LKK · 中"]; LKKShowModeIndicator(YES,NO); }
+                return YES;
+            }
+            _lkkLastKind=0; _lkkLastEnd=NSNotFound;
+            if (_lkkTemporaryEnglish && ([event keyCode]==36 || [event keyCode]==53)) { _lkkEnglish=NO; _lkkTemporaryEnglish=NO; LKKShowModeIndicator(YES,NO); }
+            return NO;
+        }
+        if (command || [event keyCode]==51 || [event keyCode]==117 || ([event keyCode]>=123 && _context->composingText()->isEmpty()) || ([event keyCode]==36 && _context->composingText()->isEmpty()) || [event keyCode]==53) { _lkkLastKind=0; _lkkLastEnd=NSNotFound; }
+        if (LKKOption(@"SmartPunctuation") && !command && _context->readingText()->isEmpty() && _context->composingText()->isEmpty() && !loaderService->prompt().size() && [sender respondsToSelector:@selector(setSelectedRange:)] && [sender respondsToSelector:@selector(selectedRange)]) {
+            NSDictionary *pairs=@{@"(":@"（）",@"[":@"［］",@"{":@"｛｝",@"\"":@"「」"};
+            NSString *pair=pairs[typed];
+            NSRange selected=[sender selectedRange];
+            if (pair && selected.location!=NSNotFound && selected.length==0) { [self lkkInsert:pair sender:sender]; NSRange after=[sender selectedRange]; if(after.location==selected.location+pair.length) [sender setSelectedRange:NSMakeRange(selected.location+1,0)]; return YES; }
+        }
         bool isHandled = false;
     
 		NSString *chars = [event characters];
@@ -680,6 +755,7 @@ static id OVCActiveContextSender = nil;
 		loaderService->setPromptDescription(savedPromptDescription);
 		loaderService->setLog(savedLog);
 
+        if (!isHandled) { _lkkLastKind=0; _lkkLastEnd=NSNotFound; }
         return isHandled;    
     }    
     
@@ -838,6 +914,11 @@ static id OVCActiveContextSender = nil;
 - (NSMenu *)menu
 {
 	NSMenu *menu = [[[NSMenu alloc] init] autorelease];
+    if (LKKOption(@"ShiftToggle") || LKKOption(@"TemporaryEnglish")) {
+        NSMenuItem *mode=[[[NSMenuItem alloc] initWithTitle:_lkkEnglish?@"LKK · A":@"LKK · 中" action:nil keyEquivalent:@""] autorelease];
+        [mode setEnabled:NO]; [menu addItem:mode];
+    }
+    if (LKKPrivacyMode()) { NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:@"LKK · 隱私模式" action:nil keyEquivalent:@""] autorelease]; [item setEnabled:NO]; [menu addItem:item]; }
 	NSArray *a = [[NSApp delegate] inputMethodsArray];
 	NSEnumerator *e = [a objectEnumerator];
 	NSDictionary *d = nil;

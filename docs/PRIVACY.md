@@ -34,5 +34,16 @@ Emoji 查詢使用本機資料；個人化排序僅保存選取的 Emoji、次�
 不保存搜尋文字或前後文。快速短語、符號收藏、快捷鍵及使用者明確選擇的
 應用程式識別名稱均留在本機。
 
+Privacy mode pauses new candidate learning, explicit phrase creation, Emoji
+history and aggregate counting. Annual review stores monthly totals only.
+The currency tool optionally downloads a fixed TWD reference table from
+Frankfurter after explicit confirmation; individual queries, amounts, and
+surrounding text are never sent. Settings exports can include personal snippets
+and app identifiers; keep them private.
+
+隱私模式暫停學習、造詞、Emoji 紀錄與統計；年度回顧只記錄每月總數。
+匯率工具只在使用者確認後從 Frankfurter 下載固定 TWD 參考匯率表，
+不傳送金額、查詢或輸入文字。設定匯出可能含個人短語及 App 識別名稱，請妥善保管。
+
 AI features are not included. Any future network-backed feature requires an
 explicit privacy review.

@@ -20,6 +20,8 @@ int main(int argc, const char *argv[]) {
         // Plain characters and unsupported scalars must not be emitted as Emoji.
         unichar invalid = 0xffff;
         if (LKKEmojiRenderable(@"abcdef") || LKKEmojiRenderable([NSString stringWithCharacters:&invalid length:1])) return 8;
+        NSArray *tone = LKKEmojiSearchRowsWithTone(catalog,@"讚",YES,nil,@{},1);
+        if (tone.count == 0 || ![[[tone firstObject] objectForKey:@"emoji"] containsString:@"🏻"]) return 9;
         printf("PASS: Emoji catalog, supported-sequence shaping, Chinese aliases, categories, and local ranking\n");
         return 0;
     }

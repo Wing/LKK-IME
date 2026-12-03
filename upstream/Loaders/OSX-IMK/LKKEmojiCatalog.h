@@ -4,6 +4,7 @@
 #define LKK_EMOJI_CATALOG_H
 #import <Cocoa/Cocoa.h>
 #import <CoreText/CoreText.h>
+#import "LKKFeatureSettings.h"
 
 static NSString *const LKKEmojiHistoryKey = @"LKKEmojiHistory";
 
@@ -58,7 +59,7 @@ static NSDictionary *LKKEmojiHistory(void) {
 }
 
 static void LKKRememberEmoji(NSString *emoji) {
-    if (!emoji.length || !LKKEmojiRenderable(emoji)) return;
+    if (LKKPrivacyMode() || !emoji.length || !LKKEmojiRenderable(emoji)) return;
     NSMutableDictionary *history = [NSMutableDictionary dictionaryWithDictionary:LKKEmojiHistory()];
     NSDictionary *old = [history objectForKey:emoji];
     [history setObject:@{@"count":@(MIN(9999, [[old objectForKey:@"count"] integerValue]+1)),
@@ -72,11 +73,12 @@ static void LKKRememberEmoji(NSString *emoji) {
     [[NSUserDefaults standardUserDefaults] setObject:history forKey:LKKEmojiHistoryKey];
 }
 
-static NSArray *LKKEmojiSearchRows(NSArray *catalog, NSString *query, BOOL exact, NSString *group, NSDictionary *history) {
+static NSArray *LKKEmojiSearchRowsWithTone(NSArray *catalog, NSString *query, BOOL exact, NSString *group, NSDictionary *history, NSInteger tone) {
     if (!query) query = @"";
     query = [query stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if ([query length] > 128) return @[];
     NSMutableArray *matches = [NSMutableArray array];
+    NSString *preferred = tone >= 1 && tone <= 5 ? [NSString stringWithFormat:@"%C%C",(unichar)0xD83C,(unichar)(0xDFFA+tone)] : nil;
     BOOL recent = [group isEqualToString:@"Recent"];
     for (NSDictionary *row in catalog) {
         NSString *emoji = [row objectForKey:@"emoji"];
@@ -94,7 +96,8 @@ static NSArray *LKKEmojiSearchRows(NSArray *catalog, NSString *query, BOOL exact
             }
         }
         if (!match || !LKKEmojiRenderable(emoji)) continue;
-        [matches addObject:@{@"row":row, @"match":@(match),
+        BOOL preferredTone = preferred && [emoji containsString:preferred];
+        [matches addObject:@{@"row":row, @"match":@(match), @"tone":@(preferredTone),
                              @"count":[usage objectForKey:@"count"] ?: @0,
                              @"last":[usage objectForKey:@"last"] ?: @0}];
     }
@@ -103,8 +106,8 @@ static NSArray *LKKEmojiSearchRows(NSArray *catalog, NSString *query, BOOL exact
             NSComparisonResult order = [[b objectForKey:@"last"] compare:[a objectForKey:@"last"]];
             if (order != NSOrderedSame) return order;
         }
-        NSInteger arank = [[a objectForKey:@"match"] integerValue]*5 + MIN(50,[[a objectForKey:@"count"] integerValue]);
-        NSInteger brank = [[b objectForKey:@"match"] integerValue]*5 + MIN(50,[[b objectForKey:@"count"] integerValue]);
+        NSInteger arank = [[a objectForKey:@"match"] integerValue]*5 + MIN(50,[[a objectForKey:@"count"] integerValue]) + ([[a objectForKey:@"tone"] boolValue] ? 60 : 0);
+        NSInteger brank = [[b objectForKey:@"match"] integerValue]*5 + MIN(50,[[b objectForKey:@"count"] integerValue]) + ([[b objectForKey:@"tone"] boolValue] ? 60 : 0);
         NSComparisonResult order = [@(brank) compare:@(arank)];
         if (order == NSOrderedSame) order = [[b objectForKey:@"last"] compare:[a objectForKey:@"last"]];
         // Sort is stable across equal scores using Unicode text as a final key.
@@ -119,7 +122,10 @@ static NSArray *LKKEmojiSearchRows(NSArray *catalog, NSString *query, BOOL exact
     }
     return result;
 }
+static NSArray *LKKEmojiSearchRows(NSArray *catalog, NSString *query, BOOL exact, NSString *group, NSDictionary *history) {
+    return LKKEmojiSearchRowsWithTone(catalog,query,exact,group,history,0);
+}
 static NSArray *LKKEmojiSearch(NSString *query, BOOL exact, NSString *group) {
-    return LKKEmojiSearchRows(LKKEmojiCatalog(),query,exact,group,LKKEmojiHistory());
+    return LKKEmojiSearchRowsWithTone(LKKEmojiCatalog(),query,exact,group,LKKEmojiHistory(),[LKKFeatureValue(@"EmojiSkinTone",@0) integerValue]);
 }
 #endif

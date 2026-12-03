@@ -60,6 +60,11 @@ def build():
         a = ann.get(emoji.replace("\ufe0f", ""), {})
         name = a.get("name") or english
         keywords = list(dict.fromkeys([name, english, *a.get("keywords", [])]))
+        # A skin-tone variation should also match the neutral gesture's keywords.
+        base = re.sub(r"[\U0001f3fb-\U0001f3ff]", "", emoji.replace("\ufe0f", ""))
+        if base != emoji.replace("\ufe0f", ""):
+            neutral = ann.get(base, {})
+            keywords = list(dict.fromkeys([*keywords, *([neutral["name"]] if neutral.get("name") else []), *neutral.get("keywords", [])]))
         # Familiar Traditional Chinese aliases for the colored heart family.
         if emoji in {"❤️","🩷","🧡","💛","💚","💙","🩵","💜","🤎","🖤","🩶","🤍"}:
             keywords = list(dict.fromkeys([*keywords,"愛心","心形"]))

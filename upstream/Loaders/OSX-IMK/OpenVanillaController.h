@@ -16,6 +16,8 @@ using namespace OpenVanilla;
     PVLoaderContext* _context;
     NSMutableString *_composingBuffer;
     BOOL _commitFromOurselves;
+    BOOL _lkkEnglish, _lkkShiftAlone, _lkkShiftHeld, _lkkTemporaryEnglish, _lkkSpacingBypass;
+    NSUInteger _lkkLastKind, _lkkLastEnd;
 	
     // application-specific fixes
     BOOL _doNotClearContextStateEvenWithForcedCommit;

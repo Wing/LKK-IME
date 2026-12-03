@@ -45,6 +45,13 @@ namespace Manjusri {
         
         void forcePush(const KeyType& key, const ValueType& value)
         {
+            // Refresh an existing entry instead of leaving duplicate queue positions
+            // that could later evict the most recently learned selection.
+            if (!m_capacity) return;
+            if (m_map.find(key) != m_map.end())
+                for (typename deque<KeyType>::iterator it = m_deque.begin(); it != m_deque.end(); ) {
+                    if (*it == key) it = m_deque.erase(it); else ++it;
+                }
             if (m_deque.size() >= m_capacity) {
                 KeyType oldKey = m_deque.front();
                 m_deque.pop_front();
@@ -59,7 +66,10 @@ namespace Manjusri {
         
         void removeKey(const KeyType& key)
         {
-            m_map.erase(key);        
+            m_map.erase(key);
+            for (typename deque<KeyType>::iterator it = m_deque.begin(); it != m_deque.end(); ) {
+                if (*it == key) it = m_deque.erase(it); else ++it;
+            }
         }     
     
         void flush()
@@ -197,6 +207,7 @@ namespace Manjusri {
         virtual void saveUserCandidateOverrideCache(bool useTransaction = true);
         virtual bool saveUserBigramCacheAndCandidateOverrideCache(bool useTransaction = true, bool forced = false);
         bool hasPendingUserLearning() const { return m_userLearningDirty; }
+        void setLearningSuppressed(bool suppressed) { m_learningSuppressed = suppressed; }
 
     protected:
         virtual double cachedMaxUnigramProbability();
@@ -210,6 +221,7 @@ namespace Manjusri {
         bool m_cfgUseUserBigramCache;
         bool m_cfgUseUserCandidateOverrideCache;
         bool m_userLearningDirty;
+        bool m_learningSuppressed;
         
         OVSQLiteStatement* m_selectBigram;
         OVSQLiteStatement* m_selectUnigram;
@@ -357,7 +369,7 @@ namespace Manjusri {
 
     inline void LanguageModel::cacheUserBigram(const string& combinedQueryString, const string& previous, const string& current)
     {
-        if (m_cfgUseUserBigramCache) {    
+        if (m_cfgUseUserBigramCache && !m_learningSuppressed) {
             m_userBigramCache.forcePush(combinedQueryString, Bigram(combinedQueryString, previous, current, cachedMaxUnigramProbability()));
             m_userLearningDirty = true;
         }
@@ -365,7 +377,7 @@ namespace Manjusri {
     
     inline void LanguageModel::cacheOverrideSelection(const string& qstring, const string& current)
     {
-        if (m_cfgUseUserCandidateOverrideCache) {
+        if (m_cfgUseUserCandidateOverrideCache && !m_learningSuppressed) {
             m_candidateOverrideCache.forcePush(qstring, current);
             m_userLearningDirty = true;
         }
@@ -373,7 +385,7 @@ namespace Manjusri {
     
     inline void LanguageModel::removeCachedSelection(const string& qstring)
     {
-        if (m_cfgUseUserCandidateOverrideCache) {
+        if (m_cfgUseUserCandidateOverrideCache && !m_learningSuppressed) {
             if (m_candidateOverrideCache.find(qstring) != m_candidateOverrideCache.end()) {
                 m_candidateOverrideCache.removeKey(qstring);
                 m_userLearningDirty = true;
@@ -410,6 +422,7 @@ namespace Manjusri {
         , m_cfgUseUserBigramCache(useUserBigramCache)
         , m_cfgUseUserCandidateOverrideCache(useUserCandidateOverrideCache)
         , m_userLearningDirty(false)
+        , m_learningSuppressed(false)
         , m_unigramTableName("unigrams")
     {
         // see if table 'supplement.unigrams' exists
@@ -691,7 +704,7 @@ namespace Manjusri {
     
     inline bool LanguageModel::addUserUnigram(const string& qstring, const string& current)
     {
-        if (!m_cfgUseUserTable)
+        if (!m_cfgUseUserTable || m_learningSuppressed)
             return false;   
 
         // check if it's already in either unigram table
