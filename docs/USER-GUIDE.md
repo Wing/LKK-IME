@@ -71,7 +71,8 @@ count trends. Per-app profiles do not change the global input mode.
 General → Advanced Features offers independent opt-in Shift toggling (when no
 composition or candidate panel is active), temporary English (`Control + Command + /`
 by default, returns on space, Enter or Escape), smart boundary spacing,
-paired punctuation on compatible clients, phonetic fallback, and privacy mode.
+paired punctuation on clients supporting marked text (the pair wraps the next
+composed phrase; Escape or Backspace cancels an empty pair), phonetic fallback, and privacy mode.
 The current mode is shown in the input menu, separate menu-bar indicator and a transient A/中 notification;
 the system input source icon remains fixed. Smart spacing never rewrites existing
 text, only operates at tracked adjacent Chinese/English letter boundaries, skips

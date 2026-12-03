@@ -38,6 +38,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     // delete C++ objects here
     delete _context;
     [_composingBuffer release];
+    [_lkkPairOpen release]; [_lkkPairClose release];
     [super dealloc];
 }
 
@@ -203,7 +204,14 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         [attrString setAttributes:attrDict range:markerRange];        
     }
 	
-	[client setMarkedText:attrString selectionRange:selectionRange replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
+    // Keep the paired punctuation inside this IMK marked-text transaction.
+    // The caret is an offset in the marked text, never a synthetic navigation event.
+    if (_lkkPairOpen) {
+        [attrString insertAttributedString:[[[NSAttributedString alloc] initWithString:_lkkPairOpen] autorelease] atIndex:0];
+        [attrString appendAttributedString:[[[NSAttributedString alloc] initWithString:_lkkPairClose] autorelease]];
+        selectionRange.location += _lkkPairOpen.length;
+    }
+    [client setMarkedText:attrString selectionRange:selectionRange replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
     // NSLog(@"updating string: %@", attrString);
 }
 
@@ -345,11 +353,15 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 }
 - (BOOL)lkkToggleEnglish:(BOOL)temporary sender:(id)sender
 {
-    if (!_context->readingText()->isEmpty() || !_context->composingText()->isEmpty() || [OpenVanillaLoader sharedLoaderService]->prompt().size() || _context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible()) return NO;
+    if (_lkkPairOpen || !_context->readingText()->isEmpty() || !_context->composingText()->isEmpty() || [OpenVanillaLoader sharedLoaderService]->prompt().size() || _context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible()) return NO;
     _lkkEnglish=temporary?YES:!_lkkEnglish; _lkkTemporaryEnglish=temporary;
     [CVNotifyController notify:_lkkEnglish?@"LKK · A":@"LKK · 中"];
     LKKShowModeIndicator(YES,_lkkEnglish);
     return YES;
+}
+- (void)lkkClearPair
+{
+    [_lkkPairOpen release]; [_lkkPairClose release]; _lkkPairOpen=nil; _lkkPairClose=nil;
 }
 - (void)commitComposition:(id)sender 
 {    
@@ -368,7 +380,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 		}
 	}
 	
-    if ([_composingBuffer length]) {
+    if ([_composingBuffer length] || _lkkPairOpen) {
         
         if (_updateCommitStringBeforeCommit) {
             PVCombinedUTF16TextBuffer::SegmentPairVector emptyPairs;
@@ -378,7 +390,9 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         // NSLog(@"buffer has something: %@", _composingBuffer);
 		
 		// instead of commit what's remaining on compsing buffer, we ask for residues
-        [self lkkInsert:_composingBuffer sender:sender];
+        NSString *committed=_lkkPairOpen?[NSString stringWithFormat:@"%@%@%@",_lkkPairOpen,_composingBuffer,_lkkPairClose]:_composingBuffer;
+        [self lkkClearPair];
+        [self lkkInsert:committed sender:sender];
         [_composingBuffer setString:@""];
     }
     else {
@@ -429,6 +443,9 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 		}
 #endif
     }
+    else if ([event type] == NSLeftMouseDown && _lkkPairOpen) {
+        [self commitComposition:sender]; [self _resetUI]; return NO;
+    }
     else if ([event type] == NSKeyDown) {
         _lkkShiftAlone=NO;
         NSUInteger modifiers=[event modifierFlags];
@@ -447,11 +464,27 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
             return NO;
         }
         if (command || [event keyCode]==51 || [event keyCode]==117 || ([event keyCode]>=123 && _context->composingText()->isEmpty()) || ([event keyCode]==36 && _context->composingText()->isEmpty()) || [event keyCode]==53) { _lkkLastKind=0; _lkkLastEnd=NSNotFound; }
-        if (LKKOption(@"SmartPunctuation") && !command && _context->readingText()->isEmpty() && _context->composingText()->isEmpty() && !loaderService->prompt().size() && [sender respondsToSelector:@selector(setSelectedRange:)] && [sender respondsToSelector:@selector(selectedRange)]) {
+        BOOL emptyComposition=_context->readingText()->isEmpty() && _context->composingText()->isEmpty() && !loaderService->prompt().size();
+        BOOL panelActive=_context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible();
+        if (_lkkPairOpen && emptyComposition && !panelActive) {
+            if ([event keyCode]==51 || [event keyCode]==53) {
+                [self lkkClearPair]; [_composingBuffer setString:@""]; [sender setMarkedText:@"" selectionRange:NSMakeRange(0,0) replacementRange:NSMakeRange(NSNotFound,NSNotFound)]; [self _resetUI]; return YES;
+            }
+            if ([event keyCode]==36 || [event keyCode]==124) { [self commitComposition:sender]; [self _resetUI]; return YES; }
+        }
+        if (_lkkPairOpen && !panelActive && _context->readingText()->isEmpty() && !command) {
+            NSDictionary *closers=@{@"）":@")",@"］":@"]",@"｝":@"}",@"」":@"\""};
+            if ([typed isEqual:closers[_lkkPairClose]]) { [self commitComposition:sender]; [self _resetUI]; return YES; }
+        }
+        if (LKKOption(@"SmartPunctuation") && !_lkkPairOpen && !command && emptyComposition && !panelActive && [sender respondsToSelector:@selector(setMarkedText:selectionRange:replacementRange:)] && [sender respondsToSelector:@selector(selectedRange)]) {
             NSDictionary *pairs=@{@"(":@"（）",@"[":@"［］",@"{":@"｛｝",@"\"":@"「」"};
             NSString *pair=pairs[typed];
             NSRange selected=[sender selectedRange];
-            if (pair && selected.location!=NSNotFound && selected.length==0) { [self lkkInsert:pair sender:sender]; NSRange after=[sender selectedRange]; if(after.location==selected.location+pair.length) [sender setSelectedRange:NSMakeRange(selected.location+1,0)]; return YES; }
+            if (pair && selected.location!=NSNotFound && selected.length==0) {
+                _lkkPairOpen=[[pair substringToIndex:1] retain]; _lkkPairClose=[[pair substringFromIndex:1] retain];
+                PVCombinedUTF16TextBuffer::SegmentPairVector emptyPairs;
+                [_composingBuffer setString:@""]; [self _updateClient:sender cursorPosition:0 segmentPairs:emptyPairs]; return YES;
+            }
         }
         bool isHandled = false;
     
@@ -755,7 +788,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 		loaderService->setPromptDescription(savedPromptDescription);
 		loaderService->setLog(savedLog);
 
-        if (!isHandled) { _lkkLastKind=0; _lkkLastEnd=NSNotFound; }
+        if (!isHandled) { if(_lkkPairOpen){[self commitComposition:sender];[self _resetUI];} _lkkLastKind=0; _lkkLastEnd=NSNotFound; }
         return isHandled;    
     }    
     
