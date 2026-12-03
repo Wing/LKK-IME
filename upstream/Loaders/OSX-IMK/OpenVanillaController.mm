@@ -13,6 +13,7 @@
 
 #import "LFUtilities.h"
 #import "LKKFeatureSettings.h"
+#import "LKKBrandAppearance.h"
 
 static NSUInteger LKKCharacterKind(unichar c) {
     if ((c>=0x3400&&c<=0x9fff)||(c>=0xf900&&c<=0xfaff)) return 1;
@@ -23,14 +24,29 @@ static NSUInteger LKKCharacterKind(unichar c) {
 static OpenVanillaController* OVCActiveContext = nil;
 static id OVCActiveContextSender = nil;
 static NSStatusItem *LKKModeIndicator = nil;
+static BOOL LKKPersistentEnglish = NO;
 static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     if(!visible){if(LKKModeIndicator){[[NSStatusBar systemStatusBar] removeStatusItem:LKKModeIndicator];[LKKModeIndicator release];LKKModeIndicator=nil;}return;}
     if(!LKKModeIndicator)LKKModeIndicator=[[[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength] retain];
-    LKKModeIndicator.button.title=english?@"A":@"中";
+    NSImage *brand=LKKBrandImage();
+    if(brand){[brand setSize:NSMakeSize(17,17)]; LKKModeIndicator.button.image=brand;}
+    LKKModeIndicator.button.imagePosition=NSImageLeft;
+    LKKModeIndicator.button.title=english?@" A":@"";
     LKKModeIndicator.button.toolTip=english?@"LKK · 英文模式":@"LKK · 中文模式";
+    NSMenu *menu=[[[NSMenu alloc] initWithTitle:@"LKK"] autorelease];
+    for(NSArray *row in @[@[english?@"切換至中文":@"切換至英文",@"statusToggle:"],@[@"隱私模式",@"statusPrivacy:"],@[@"偏好設定…",@"statusPreferences:"]]){
+        NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:row[0] action:NSSelectorFromString(row[1]) keyEquivalent:@""] autorelease];item.target=[OpenVanillaController class];if([row[1] isEqual:@"statusPrivacy:"])item.state=LKKPrivacyMode()?NSControlStateValueOn:NSControlStateValueOff;[menu addItem:item];
+    }
+    LKKModeIndicator.menu=menu;
 }
 
 @implementation OpenVanillaController
++ (void)refreshModeIndicator { if(OVCActiveContext) LKKShowModeIndicator(YES,OVCActiveContext->_lkkEnglish); }
++ (void)statusToggle:(id)sender { if(OVCActiveContext) [OVCActiveContext toggleEnglishAction:sender]; }
++ (void)statusPrivacy:(id)sender { LKKSetFeatureValue(@"PrivacyMode",@(!LKKPrivacyMode()));[self refreshModeIndicator]; }
++ (void)statusPreferences:(id)sender { [[NSWorkspace sharedWorkspace] openFile:[[[NSBundle mainBundle] sharedSupportPath] stringByAppendingPathComponent:@"Preferences.app"]]; }
+- (void)togglePrivacyAction:(id)sender { LKKSetFeatureValue(@"PrivacyMode",@(!LKKPrivacyMode())); [CVNotifyController notify:LKKPrivacyMode()?@"隱私模式：開啟":@"隱私模式：關閉"]; }
+- (void)toggleEnglishAction:(id)sender { if(OVCActiveContextSender){LKKSetFeatureValue(@"ShiftToggle",@YES);[self lkkToggleEnglish:NO sender:OVCActiveContextSender];} }
 - (void)dealloc
 {
     if (OVCActiveContext == self)
@@ -216,10 +232,10 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 }
 
 
-- (unsigned int)recognizedEvents:(id)sender
+- (NSUInteger)recognizedEvents:(id)sender
 {
 //	NSLog(@"recognizedEvents (client %08x)", sender);
-    return NSKeyDownMask | NSKeyUpMask | NSFlagsChangedMask | NSMouseEnteredMask | NSLeftMouseDownMask | NSLeftMouseDragged;
+    return NSEventMaskKeyDown | NSEventMaskKeyUp | NSEventMaskFlagsChanged | NSEventMaskMouseEntered | NSEventMaskLeftMouseDown | NSEventMaskLeftMouseDragged;
 }
 #if (MAC_OS_X_VERSION_MAX_ALLOWED >= MAC_OS_X_VERSION_10_5)
 - (NSString *)currentKeyboardLayout
@@ -295,13 +311,13 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     
     _context->activate();
 	_lkkLastKind=0; _lkkLastEnd=NSNotFound; _lkkShiftAlone=NO; _lkkShiftHeld=NO; _lkkSpacingBypass=NO;
-    if (_lkkTemporaryEnglish) _lkkEnglish=NO;
+    _lkkEnglish=LKKPersistentEnglish && LKKOption(@"ShiftToggle");
     _lkkTemporaryEnglish=NO;
 	
 	[[[NSApp delegate] dictionaryController] restoreWindowStatus];
 	[[[NSApp delegate] symbolController] restoreWindowStatus];	
     [OpenVanillaController setActiveContext:self sender:sender];
-    LKKShowModeIndicator(LKKOption(@"ShiftToggle") || LKKOption(@"TemporaryEnglish"),_lkkEnglish);
+    LKKShowModeIndicator(YES,_lkkEnglish);
 }
 - (void)deactivateServer:(id)sender
 {
@@ -353,8 +369,10 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 }
 - (BOOL)lkkToggleEnglish:(BOOL)temporary sender:(id)sender
 {
-    if (_lkkPairOpen || !_context->readingText()->isEmpty() || !_context->composingText()->isEmpty() || [OpenVanillaLoader sharedLoaderService]->prompt().size() || _context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible()) return NO;
+    if (_lkkPairOpen || !_context->readingText()->isEmpty() || [OpenVanillaLoader sharedLoaderService]->prompt().size() || _context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible()) return NO;
+    if (!_context->composingText()->isEmpty()) { [self commitComposition:sender]; [self _resetUI]; }
     _lkkEnglish=temporary?YES:!_lkkEnglish; _lkkTemporaryEnglish=temporary;
+    if(!temporary)LKKPersistentEnglish=_lkkEnglish;
     [CVNotifyController notify:_lkkEnglish?@"LKK · A":@"LKK · 中"];
     LKKShowModeIndicator(YES,_lkkEnglish);
     return YES;
@@ -428,7 +446,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
             NSUInteger flags=[event modifierFlags]&NSEventModifierFlagDeviceIndependentFlagsMask;
             BOOL shift=(flags&NSEventModifierFlagShift)!=0;
             if (shift && !_lkkShiftHeld && !(flags&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand|NSEventModifierFlagCapsLock)) && ([event keyCode]==56 || [event keyCode]==60)) _lkkShiftAlone=YES;
-            else if (!shift && _lkkShiftAlone && ([event keyCode]==56 || [event keyCode]==60)) { _lkkShiftAlone=NO; [self lkkToggleEnglish:NO sender:sender]; }
+            else if (!shift && _lkkShiftHeld && _lkkShiftAlone && !(flags&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand))) { _lkkShiftAlone=NO; [self lkkToggleEnglish:NO sender:sender]; }
             else _lkkShiftAlone=NO;
             _lkkShiftHeld=shift;
         }
@@ -947,11 +965,8 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 - (NSMenu *)menu
 {
 	NSMenu *menu = [[[NSMenu alloc] init] autorelease];
-    if (LKKOption(@"ShiftToggle") || LKKOption(@"TemporaryEnglish")) {
-        NSMenuItem *mode=[[[NSMenuItem alloc] initWithTitle:_lkkEnglish?@"LKK · A":@"LKK · 中" action:nil keyEquivalent:@""] autorelease];
-        [mode setEnabled:NO]; [menu addItem:mode];
-    }
-    if (LKKPrivacyMode()) { NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:@"LKK · 隱私模式" action:nil keyEquivalent:@""] autorelease]; [item setEnabled:NO]; [menu addItem:item]; }
+    NSMenuItem *mode=[[[NSMenuItem alloc] initWithTitle:_lkkEnglish?@"切換至中文":@"切換至英文" action:@selector(toggleEnglishAction:) keyEquivalent:@""] autorelease];mode.target=self;[menu addItem:mode];
+    NSMenuItem *privacy=[[[NSMenuItem alloc] initWithTitle:@"隱私模式" action:@selector(togglePrivacyAction:) keyEquivalent:@""] autorelease];privacy.target=self;privacy.state=LKKPrivacyMode()?NSControlStateValueOn:NSControlStateValueOff;[menu addItem:privacy];
 	NSArray *a = [[NSApp delegate] inputMethodsArray];
 	NSEnumerator *e = [a objectEnumerator];
 	NSDictionary *d = nil;
@@ -963,6 +978,8 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 	
 	vector<pair<string, string> >::iterator iter; 
 	vector<pair<string, string> > idNamePairs ;
+	NSMenu *filters=[[[NSMenu alloc] initWithTitle:@"進階輸入功能"] autorelease];
+	NSMenuItem *filterGroup=[[[NSMenuItem alloc] initWithTitle:@"進階輸入功能" action:nil keyEquivalent:@""] autorelease]; [filterGroup setSubmenu:filters]; [menu addItem:filterGroup];
 
     [menu addItem:[NSMenuItem separatorItem]];
     
@@ -996,7 +1013,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     		[menuItem setRepresentedObject:[NSString stringWithUTF8String:identifier.c_str()]];
 		}
 		[menuItem setTitle:LFLSTR([NSString stringWithUTF8String:localizedName.c_str()])];
-		[menu addItem:menuItem];
+		[filters addItem:menuItem];
     }
     
     [menu addItem:[NSMenuItem separatorItem]];
@@ -1032,7 +1049,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         [menuItem setAction:@selector(toggleOutputFilterAction:)];
         [menuItem setRepresentedObject:[NSString stringWithUTF8String:identifier.c_str()]];
         [menuItem setTitle:LFLSTR([NSString stringWithUTF8String:localizedName.c_str()])];
-        [menu addItem:menuItem];
+		[filters addItem:menuItem];
     }
 
     [menu addItem:[NSMenuItem separatorItem]];

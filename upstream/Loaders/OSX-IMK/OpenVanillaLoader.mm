@@ -53,6 +53,20 @@ public:
 	virtual void* loaderSpecificDataObjectForName(const string& name)
 	{
         if (name == "LKKPrivacyMode") return LKKPrivacyMode() ? this : nullptr;
+        if (name == "LKKCurrencyRefresh") {
+            // Only an explicit opening of Currency Conversion triggers a fixed public table request.
+            // No amount, currency selection, composing text or identifiers are transmitted.
+            static BOOL refreshing=NO; static NSDate *lastAttempt=nil;
+            NSDate *fetched=LKKFeatureValue(@"CurrencyFetched",nil);
+            if(refreshing || ([fetched isKindOfClass:[NSDate class]]&&-[fetched timeIntervalSinceNow]<7200) || (lastAttempt&&-[lastAttempt timeIntervalSinceNow]<60)) return nullptr;
+            refreshing=YES; [lastAttempt release];lastAttempt=[[NSDate date] retain];
+            NSURLSessionConfiguration *config=[NSURLSessionConfiguration ephemeralSessionConfiguration];config.timeoutIntervalForRequest=15;config.HTTPCookieStorage=nil;config.URLCache=nil;
+            NSURLSession *session=[NSURLSession sessionWithConfiguration:config];
+            [[session dataTaskWithURL:[NSURL URLWithString:@"https://api.frankfurter.dev/v2/rates?base=TWD"] completionHandler:^(NSData *data,NSURLResponse *response,NSError *error){
+                NSDictionary *rates=!error&&[(NSHTTPURLResponse*)response statusCode]==200?LKKParseRates(data):nil;
+                dispatch_async(dispatch_get_main_queue(),^{if(rates){LKKSetFeatureValue(@"CurrencyRates",rates);LKKSetFeatureValue(@"CurrencyFetched",[NSDate date]);} refreshing=NO;});[session finishTasksAndInvalidate];
+            }] resume]; return nullptr;
+        }
         if (name.compare(0,22,"LKKWordCountMilestone:")==0) {
             if (!LKKPrivacyMode() && [LKKFeatureValue(@"Animations",@YES) boolValue] && ![[NSWorkspace sharedWorkspace] accessibilityDisplayShouldReduceMotion]) {
                 NSString *count=[NSString stringWithUTF8String:name.substr(22).c_str()];
@@ -1229,13 +1243,13 @@ using namespace OpenVanilla;
         phrasesFeature.setKeyValue("IsVendorFeature","true");
         features.addArrayElement(&phrasesFeature);
 
-        const char *tools[][4] = {{"Calculator","Calculator","快速計算","128*1.05"},{"Units","Unit conversion","單位換算","10 km mi"},{"Unicode","Unicode character","Unicode 字元","U+2764"},{"Currency","Currency conversion","匯率換算","100 USD TWD"}};
+        const char *tools[][5] = {{"Calculator","Calculator","快速計算","128*1.05","例如 128*1.05 或 (2+3)*4。Enter 計算，Esc 取消。"},{"Units","Unit conversion","單位／溫度換算","10 km mi","格式：數值 原單位 目標單位，例如 10 km mi 或 32 f c。"},{"Unicode","Unicode character","Unicode 字元","U+1F49C","輸入十六進位碼，例如 U+1F49C（紫色愛心）。"},{"Currency","Currency conversion","匯率換算","100 USD TWD","例如 100 USD TWD。開啟工具時檢查匯率快取，金額不傳送。"}};
         for (const auto& tool : tools) {
             PVPlistValue feature(PVPlistValue::Dictionary), title(PVPlistValue::Dictionary), prompt(PVPlistValue::Dictionary);
             title.setKeyValue("en",tool[1]); title.setKeyValue("zh_TW",tool[2]); title.setKeyValue("zh_CN",tool[2]);
-            prompt.setKeyValue("en",tool[3]); prompt.setKeyValue("zh_TW",tool[3]); prompt.setKeyValue("zh_CN",tool[3]);
+            prompt.setKeyValue("en",tool[3]); prompt.setKeyValue("zh_TW",tool[4]); prompt.setKeyValue("zh_CN",tool[4]);
             feature.setKeyValue("Title",&title); feature.setKeyValue("Action",tool[0]); feature.setKeyValue("RequiresInput","true");
-            feature.setKeyValue("RecordsKeyStrokeOnly","true"); feature.setKeyValue("IsVendorFeature","true"); feature.setKeyValue("InputPromptDescription",&prompt);
+            feature.setKeyValue("RecordsKeyStrokeOnly","true"); feature.setKeyValue("IsVendorFeature","true"); feature.setKeyValue("InputPrompt",&title); feature.setKeyValue("InputPromptDescription",&prompt);
             features.addArrayElement(&feature);
         }
 

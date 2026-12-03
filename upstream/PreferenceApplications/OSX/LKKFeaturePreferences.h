@@ -19,6 +19,7 @@ static NSPopUpButton *LKKPopup(NSArray *labels, NSArray *values, id value, NSRec
 }
 static NSAlert *LKKDialog(NSString *title, NSView *view, BOOL allowRemove) {
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setIcon:LKKBrandImage()];
     [alert setMessageText:NSLocalizedString(title,nil)];
     [alert setAccessoryView:view];
     [alert addButtonWithTitle:NSLocalizedString(@"Save",nil)];
@@ -28,6 +29,7 @@ static NSAlert *LKKDialog(NSString *title, NSView *view, BOOL allowRemove) {
 }
 static void LKKMessage(NSString *title, NSString *detail) {
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setIcon:LKKBrandImage()];
     [alert setMessageText:NSLocalizedString(title,nil)];
     if (detail) [alert setInformativeText:NSLocalizedString(detail,nil)];
     [alert addButtonWithTitle:NSLocalizedString(@"OK",nil)];
@@ -61,48 +63,73 @@ static NSDictionary *LKKNativeSettings(id original) {
 - (void)refresh:(id)sender { self.sample.backgroundColor=self.background.color; self.sample.textColor=self.foreground.color; self.selected.backgroundColor=self.accent.color; self.selected.textColor=[NSColor whiteColor]; }
 @end
 
+@interface LKKSettingsNavigator : NSObject
+@property(assign) NSInteger selected;
+- (void)choose:(NSButton *)sender;
+@end
+@implementation LKKSettingsNavigator
+- (void)choose:(NSButton *)sender { self.selected=sender.tag; [NSApp stopModalWithCode:NSModalResponseStop]; }
+@end
+
 @implementation TakaoPreference (LKKFeatures)
 - (void)showAdvancedFeatures:(NSButton *)sender
 {
-    NSMenu *menu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
-    NSArray *items = @[
+    NSArray *groups = @[
+        @[@"輸入與快捷鍵",@[
         @[@"Emoji and shortcuts",@"editEmojiAndShortcuts:",@""],
-        @[@"智慧輸入與隱私",@"editSmartInput:",@""],
+        @[@"智慧輸入",@"editSmartInput:",@""],
         @[@"Emoji 膚色偏好",@"editSkinTone:",@""],
+        @[@"App profiles",@"editAppProfile:",@""]]],
+        @[@"外觀",@[
         @[@"主題編輯與預覽",@"editTheme:",@""],
         @[@"匯出主題",@"exportTheme:",@""],
         @[@"匯入主題",@"importTheme:",@""],
+        @[@"Candidate appearance",@"editCandidateAppearance:",@""]]],
+        @[@"一點通與工具",@[
         @[@"更新匯率資料",@"refreshRates:",@""],
-        @[@"匯出完整設定",@"exportSettings:",@""],
-        @[@"匯入完整設定",@"importSettings:",@""],
-        @[@"輸入年度回顧",@"annualReview:",@""],
-        @[@"Candidate appearance",@"editCandidateAppearance:",@""],
         @[@"Quick phrases",@"editLocalList:",@"QuickPhrases"],
         @[@"Custom symbols",@"editLocalList:",@"CustomSymbols"],
         @[@"Favorite symbols",@"editLocalList:",@"FavoriteSymbols"],
-        @[@"App profiles",@"editAppProfile:",@""],
+        @[@"工具使用說明",@"showToolHelp:",@""]]],
+        @[@"資料與隱私",@[
+        @[@"隱私模式",@"editPrivacy:",@""],
+        @[@"匯出完整設定",@"exportSettings:",@""],
+        @[@"匯入完整設定",@"importSettings:",@""],
+        @[@"輸入年度回顧",@"annualReview:",@""],
         @[@"Back up phrases now",@"backupLocalPhrases:",@""],
         @[@"Restore phrase backup",@"restoreLocalPhrases:",@""],
         @[@"Open backup folder",@"openBackupFolder:",@""],
-        @[@"Input statistics",@"showInputStatistics:",@""]
+        @[@"Input statistics",@"showInputStatistics:",@""]]]
     ];
-    for (NSArray *row in items) {
-        NSMenuItem *item = [[[NSMenuItem alloc] initWithTitle:NSLocalizedString([row objectAtIndex:0],nil)
-            action:NSSelectorFromString([row objectAtIndex:1]) keyEquivalent:@""] autorelease];
-        [item setTarget:self];
-        [item setRepresentedObject:[row objectAtIndex:2]];
-        [menu addItem:item];
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,600,455)] autorelease];
+    LKKSettingsNavigator *navigator=[[[LKKSettingsNavigator alloc] init] autorelease]; navigator.selected=-1;
+    NSMutableArray *actions=[NSMutableArray array];
+    for(NSUInteger i=0;i<groups.count;i++){
+        NSArray *group=groups[i]; CGFloat x=(i%2)*300, top=i<2?455:318-27;
+        // The upper categories have four settings each; the lower ones get more room.
+        if(i>=2)top=300;
+        NSTextField *heading=LKKLabel(group[0],NSMakeRect(x+8,top-26,280,24),view);heading.font=[NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
+        NSUInteger j=0;
+        for(NSArray *row in group[1]){NSButton *button=[NSButton buttonWithTitle:NSLocalizedString(row[0],nil) target:navigator action:@selector(choose:)];button.frame=NSMakeRect(x+8,top-58-j*29,278,27);button.alignment=NSTextAlignmentLeft;button.bezelStyle=NSBezelStyleRounded;button.tag=actions.count;[actions addObject:row];[view addSubview:button];j++;}
     }
-    [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(0,NSHeight([sender bounds])) inView:sender];
+    NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.icon=LKKBrandImage();alert.messageText=@"設定中心";alert.informativeText=@"依使用情境選擇要管理的功能。所有個人輸入資料均保存在本機。";alert.accessoryView=view;[alert addButtonWithTitle:@"關閉"];[alert runModal];
+    if(navigator.selected>=0 && (NSUInteger)navigator.selected<actions.count){NSArray *row=actions[navigator.selected];NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:NSLocalizedString(row[0],nil) action:NSSelectorFromString(row[1]) keyEquivalent:@""] autorelease];item.representedObject=row[2];[self performSelector:NSSelectorFromString(row[1]) withObject:item];}
 }
+- (void)editPrivacy:(id)sender {
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,390,45)] autorelease];
+    NSButton *toggle=[NSButton checkboxWithTitle:@"暫停新的學習、Emoji 紀錄與字數統計" target:nil action:nil]; toggle.frame=NSMakeRect(0,8,390,28); toggle.state=LKKPrivacyMode()?NSControlStateValueOn:NSControlStateValueOff;[view addSubview:toggle];
+    NSAlert *alert=LKKDialog(@"隱私模式",view,NO);alert.informativeText=@"既有詞庫與學習資料保留；輸入內容始終在本機處理。";if([alert runModal]==NSAlertFirstButtonReturn)LKKSetFeatureValue(@"PrivacyMode",@(toggle.state==NSControlStateValueOn));
+}
+- (void)showToolHelp:(id)sender {LKKMessage(@"一點通 · 使用方式",@"按反引號 ` 開啟一點通，選擇工具。輸入範例：\n計算 128*1.05\n長度 10 km mi；溫度 32 f c\nUnicode U+1F49C\n匯率 100 USD TWD\n按 Enter 計算，再按 1 或 Enter 提交。Esc 取消。\n快速短語：在短語設定寫入「今天 {date}，現在 {time}」，從一點通選取時自動展開。");}
 
 - (void)editSmartInput:(id)sender
 {
     NSArray *keys=@[@"ShiftToggle",@"TemporaryEnglish",@"SmartSpacing",@"SmartPunctuation",@"PhoneticTolerance",@"PrivacyMode",@"Animations"];
-    NSArray *titles=@[@"單按 Shift 切換中英（無組字時）",@"Control + Command + / 暫時英文",@"中英文交界智慧空格（Ctrl+Cmd+; 暫停）",@"成對標點（相容 App）",@"注音無精確解時容錯",@"隱私模式：暫停學習和使用統計",@"Logo 動畫與里程碑彩蛋"];
+    NSArray *titles=@[@"單按 Shift 並放開：切換中英",@"Control + Command + / 暫時英文",@"智慧間距：你好 macOS",@"智慧標點：輸入（後自動配對）",@"注音無精確解時容錯",@"隱私模式：暫停學習和使用統計",@"Logo 動畫與里程碑彩蛋"];
     NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,380,235)] autorelease]; NSMutableArray *buttons=[NSMutableArray array];
     for(NSUInteger i=0;i<keys.count;i++){NSButton *b=[NSButton checkboxWithTitle:titles[i] target:nil action:nil]; b.frame=NSMakeRect(0,203-i*32,380,28); b.state=[LKKFeatureValue(keys[i],i==6?@YES:@NO) boolValue]?NSControlStateValueOn:NSControlStateValueOff; [view addSubview:b]; [buttons addObject:b];}
-    if([LKKDialog(@"智慧輸入與隱私",view,NO) runModal]==NSAlertFirstButtonReturn) for(NSUInteger i=0;i<keys.count;i++) LKKSetFeatureValue(keys[i],@([(NSButton*)buttons[i] state]==NSControlStateValueOn));
+    NSAlert *alert=LKKDialog(@"智慧輸入",view,NO);alert.informativeText=@"單按 Shift 無須長按；中／英鍵仍可使用 macOS 原生切換。智慧間距可用 Ctrl+Cmd+; 暫停；成對標點在中文模式按 Shift+9 試用。";
+    if([alert runModal]==NSAlertFirstButtonReturn) for(NSUInteger i=0;i<keys.count;i++) LKKSetFeatureValue(keys[i],@([(NSButton*)buttons[i] state]==NSControlStateValueOn));
 }
 - (void)editSkinTone:(id)sender
 {
@@ -139,7 +166,7 @@ static NSDictionary *LKKNativeSettings(id original) {
 }
 - (void)refreshRates:(id)sender
 {
-    NSAlert *alert=[[[NSAlert alloc] init] autorelease]; alert.messageText=@"更新匯率資料"; alert.informativeText=@"向 Frankfurter 下載固定 TWD 公開參考匯率表，不傳送輸入內容或金額。非即時交易牌價。"; [alert addButtonWithTitle:@"更新"]; [alert addButtonWithTitle:@"取消"]; if([alert runModal]!=NSAlertFirstButtonReturn)return;
+    NSAlert *alert=[[[NSAlert alloc] init] autorelease]; alert.icon=LKKBrandImage(); alert.messageText=@"更新匯率資料"; alert.informativeText=@"向 Frankfurter 下載固定 TWD 公開參考匯率表，不傳送輸入內容或金額。開啟匯率工具時每兩小時自動檢查；非即時交易牌價。"; [alert addButtonWithTitle:@"更新"]; [alert addButtonWithTitle:@"取消"]; if([alert runModal]!=NSAlertFirstButtonReturn)return;
     NSURLSessionConfiguration *configuration=[NSURLSessionConfiguration ephemeralSessionConfiguration]; configuration.timeoutIntervalForRequest=15; configuration.HTTPCookieStorage=nil; configuration.URLCache=nil;
     NSURLSession *session=[NSURLSession sessionWithConfiguration:configuration];
     [[session dataTaskWithURL:[NSURL URLWithString:@"https://api.frankfurter.dev/v2/rates?base=TWD"] completionHandler:^(NSData *data,NSURLResponse *response,NSError *error){
@@ -208,6 +235,7 @@ static NSDictionary *LKKNativeSettings(id original) {
     [scroll setDocumentView:editor];
     [view addSubview:scroll];
     NSAlert *alert = LKKDialog([sender title],view,NO);
+    if([key isEqualToString:@"QuickPhrases"])alert.informativeText=@"每行一個短語。例如：今天 {date}，現在 {time}。儲存後從一點通 → 快速短語選取，即會展開日期、時間。";
     if ([alert runModal] == NSAlertFirstButtonReturn)
         LKKSetFeatureValue(key,LKKNormalizeLines([editor string],300,[key isEqualToString:@"QuickPhrases"] ? 512 : 64));
 }
@@ -347,6 +375,7 @@ static NSDictionary *LKKNativeSettings(id original) {
     [panel setAllowsMultipleSelection:NO];
     if ([panel runModal] != NSModalResponseOK) return;
     NSAlert *confirm = [[[NSAlert alloc] init] autorelease];
+    confirm.icon=LKKBrandImage();
     [confirm setMessageText:NSLocalizedString(@"Restore phrase backup",nil)];
     [confirm setInformativeText:NSLocalizedString(@"Existing phrases are preserved; a recovery backup is made first.",nil)];
     [confirm addButtonWithTitle:NSLocalizedString(@"Restore",nil)];
@@ -390,6 +419,7 @@ static NSDictionary *LKKNativeSettings(id original) {
         [number setAlignment:NSTextAlignmentRight]; [number setFrame:NSMakeRect(286,y,70,21)]; [view addSubview:number];
     }
     NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    alert.icon=LKKBrandImage();
     [alert setMessageText:NSLocalizedString(@"Input statistics",nil)];
     [alert setInformativeText:NSLocalizedString(@"Local aggregate counts; enable Word Count from the input menu.",nil)];
     [alert setAccessoryView:view];

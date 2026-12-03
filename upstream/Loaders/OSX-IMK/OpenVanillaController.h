@@ -28,6 +28,7 @@ using namespace OpenVanilla;
 #pragma mark Send string to client.
 + (void)sendComposedStringToCurrentlyActiveContext:(NSString*)text;
 + (void)handleLocalKeyString:(NSString*)key;
++ (void)refreshModeIndicator;
 - (void)sendComposedStringToClient:(NSString*)text sender:(id)sender;
 
 - (void)_resetUI;

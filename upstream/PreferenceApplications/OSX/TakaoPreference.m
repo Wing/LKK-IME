@@ -98,9 +98,11 @@ file for terms.
     _brandPreview = [[[NSImageView alloc] initWithFrame:NSMakeRect(frame.size.width - 65, y+50, 44, 44)] autorelease];
     [_brandPreview setImageScaling:NSImageScaleProportionallyUpOrDown];
     [_generalView addSubview:_brandPreview];
-    NSButton *advanced = [NSButton buttonWithTitle:LFLSTR(@"Advanced features…") target:self action:@selector(showAdvancedFeatures:)];
-    [advanced setFrame:NSMakeRect(148,y+12,220,30)];
+    NSButton *advanced = [NSButton buttonWithTitle:@"更多設定…" target:self action:@selector(showAdvancedFeatures:)];
+    [advanced setFrame:NSMakeRect(20,y+12,135,30)];
     [_generalView addSubview:advanced];
+    NSButton *typing=[NSButton buttonWithTitle:@"智慧輸入…" target:self action:@selector(editSmartInput:)];typing.frame=NSMakeRect(160,y+12,135,30);[_generalView addSubview:typing];
+    NSButton *privacy=[NSButton buttonWithTitle:@"隱私模式…" target:self action:@selector(editPrivacy:)];privacy.frame=NSMakeRect(300,y+12,135,30);[_generalView addSubview:privacy];
     [_generalView setAutoresizesSubviews:autoresize];
     [self refreshBrandAppearance:nil];
 }
@@ -187,7 +189,8 @@ file for terms.
 	[self setActiveView:_generalView animate:NO];
 	[self setAppIcon:[NSImage imageNamed:@"general"]];	
 	
-	[window setTitle:[NSString stringWithFormat:@"LKK — %@ (%@)", LFLSTR(GeneralToolbarItemIdentifier), [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]]];
+	[window setTitle:@"LKK 輸入法"];
+    [window setSubtitle:[NSString stringWithFormat:@"版本 %@",[[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]]];
 }
 
 - (void)setActiveView:(NSView *)view animate:(BOOL)flag
@@ -250,7 +253,7 @@ file for terms.
 	
 	[self setActiveView:view animate:YES];
 	[self setAppIcon:[sender image]];	
-	[window setTitle:[NSString stringWithFormat:@"LKK — %@ (%@)", LFLSTR([sender itemIdentifier]), [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]]];
+	[window setTitle:[NSString stringWithFormat:@"LKK · %@",LFLSTR([sender itemIdentifier])]];
 }
 
 #pragma mark NSWindow delegate methods

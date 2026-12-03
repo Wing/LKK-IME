@@ -88,6 +88,7 @@ bool YKAFOneKeyContext::showEmojiPanel(const string& request, bool groups, OVCan
     if (!rows || rows->empty()) {
         delete rows;
         loaderService->beep();
+        if(request.compare(0,13,"LKKLocalTool:")==0) loaderService->notify("格式不符或資料尚未取得，請依輸入範例重試。");
         return true;
     }
     m_emojiPanelMode = request == "LKKQuickPhrases" || request.compare(0,13,"LKKLocalTool:")==0 ? 3 : (groups ? 1 : 2);
@@ -421,6 +422,7 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
     }
 
     m_loggingUserInput = true;
+    if(m_invokingFeature->stringValueForKey("Action")=="Currency") loaderService->loaderSpecificDataObjectForName("LKKCurrencyRefresh");
     string lstr;
     
     lstr = localizedStringForKeyInPlist(m_invokingFeature->valueForKey("InputPrompt"), OKL::S("Query:"));

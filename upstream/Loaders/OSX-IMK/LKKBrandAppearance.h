@@ -8,6 +8,7 @@ static NSString *const LKKBrandDomain = @"io.github.wing.lkkime.brand";
 static NSString *const LKKBrandChanged = @"io.github.wing.lkkime.BrandAppearanceChanged";
 
 static NSInteger LKKBrandMode(void) {
+    CFPreferencesAppSynchronize((CFStringRef)LKKBrandDomain);
     CFPropertyListRef value = CFPreferencesCopyAppValue(CFSTR("Appearance"), (CFStringRef)LKKBrandDomain);
     NSInteger mode = 0;
     if (value && CFGetTypeID(value) == CFNumberGetTypeID()) {

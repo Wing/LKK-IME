@@ -43,6 +43,7 @@ extern "C" {
     CFPreferencesAppSynchronize((CFStringRef)LKKBrandDomain);
     LKKApplyApplicationBrand();
     [_aboutController refreshBrandAppearance];
+    [OpenVanillaController refreshModeIndicator];
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context

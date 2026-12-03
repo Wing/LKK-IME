@@ -32,6 +32,7 @@
 - (void)drawRect:(NSRect)aRect
 {
 	[super drawRect:aRect];	
+	aRect=[self bounds];
 
 	NSMutableAttributedString *cursorString = [[[NSMutableAttributedString alloc] initWithAttributedString:[self attributedStringValue]] autorelease];
 	
@@ -47,7 +48,9 @@
 	
 	if (_cursorIsVisible) {
 		[NSGraphicsContext saveGraphicsState];
+		NSRectClip(aRect);
 		[[NSGraphicsContext currentContext] setShouldAntialias:NO];
+		w=MIN(w,MAX(0,NSWidth([self bounds])-12));
 		_cursorPosition = NSMakePoint(w + 5, aRect.size.height - 6);
 		
 		NSBezierPath *cursorPath = [NSBezierPath bezierPath];
@@ -55,7 +58,7 @@
 		[cursorPath lineToPoint:NSMakePoint(w + 5, aRect.size.height - 6)];
 		[cursorPath closePath];
 		[cursorPath setLineWidth:1.0];
-		[[NSColor blackColor] setStroke];
+		[[NSColor labelColor] setStroke];
 		[cursorPath stroke];
 		[NSGraphicsContext restoreGraphicsState];		
 	}
@@ -78,8 +81,9 @@
 	[underlinePath lineToPoint:NSMakePoint(widthOfStringBeforeEndOfReading + 5, aRect.size.height - 5)];
 	[underlinePath closePath];
 	[underlinePath setLineWidth:2.0];
+	[NSGraphicsContext saveGraphicsState]; NSRectClip(aRect);
 	[[NSColor grayColor] setStroke];
-	[underlinePath stroke];	
+	[underlinePath stroke]; [NSGraphicsContext restoreGraphicsState];
 }
 - (void)setCursorIndex: (int)newIndex;
 {
@@ -116,11 +120,20 @@
 {
 	_bufferHeight = [_bufferTextField frame].size.height;
 	_promptDecriptionLineHeight = [_promptDescriptionTextField frame].size.height;
-	[[self window] setAlphaValue:0.9];
-	[_promptTextField setTextColor:[NSColor whiteColor]];
-	[_promptDescriptionTextField setTextColor:[NSColor whiteColor]];
-	[[[self window] contentView] setBackgroundFillColor:[NSColor blackColor]];		
-	[[[self window] contentView] setBorderColor:[NSColor whiteColor]];	
+	[[self window] setAlphaValue:1.0];
+	[_promptTextField setFont:[NSFont systemFontOfSize:17 weight:NSFontWeightSemibold]];
+	[_promptTextField setTextColor:[NSColor labelColor]];
+	[_promptDescriptionTextField setFont:[NSFont systemFontOfSize:13]];
+	[_promptDescriptionTextField setTextColor:[NSColor secondaryLabelColor]];
+	[[_promptDescriptionTextField cell] setWraps:YES];
+	[[_promptDescriptionTextField cell] setUsesSingleLineMode:NO];
+	[_bufferTextField setBackgroundColor:[NSColor textBackgroundColor]];
+	[_bufferTextField setTextColor:[NSColor textColor]];
+	[[_bufferTextField cell] setUsesSingleLineMode:YES];
+	[[_bufferTextField cell] setLineBreakMode:NSLineBreakByTruncatingHead];
+	[[_bufferTextField cell] setPlaceholderString:@"請輸入內容…"];
+	[[[self window] contentView] setBackgroundFillColor:[NSColor windowBackgroundColor]];
+	[[[self window] contentView] setBorderColor:[NSColor separatorColor]];
 }
 - (void)setCursorIndex: (int)newIndex
 {
@@ -144,56 +157,16 @@
 }
 - (void)autoSize
 {
-	NSAttributedString *c;
-	NSRect rect;
-	float h;
-	c = [_promptDescriptionTextField attributedStringValue];
-	int lines = [[[c string] componentsSeparatedByString:@"\n"] count];
-	h = _promptDecriptionLineHeight * lines;		
-	rect= [c boundingRectWithSize:NSMakeSize(1600, h) options:NSStringDrawingUsesLineFragmentOrigin];
-	
-	NSRect newPromptDescriptionRect = [_promptDescriptionTextField frame];
-	newPromptDescriptionRect.size.width = rect.size.width + 10;
-	newPromptDescriptionRect.size.height = h;
-	
-	c = [_bufferTextField attributedStringValue];
-	rect= [c boundingRectWithSize:NSMakeSize(1600, _bufferHeight) options:NSStringDrawingUsesLineFragmentOrigin];
-	NSRect newBufferRect = [_bufferTextField frame];
-	newBufferRect.size.width = 	rect.size.width + 10;
-	newBufferRect.size.height = _bufferHeight + 14;
-	newBufferRect.origin.y = newPromptDescriptionRect.origin.y + newPromptDescriptionRect.size.height + 5;
-
-	c = [_promptTextField attributedStringValue];
-//	h = [_promptTextField frame].size.height;
-	rect= [c boundingRectWithSize:NSMakeSize(1600, _bufferHeight) options:NSStringDrawingUsesLineFragmentOrigin];	
-	NSRect newPromptRect = [_promptTextField frame];
-	newPromptRect.size.width = rect.size.width + 10;
-	newPromptRect.origin.y = newBufferRect.origin.y + newBufferRect.size.height + 5;
-	
-	int w = newBufferRect.size.width;
-	if (newPromptRect.size.width > w)
-		w = newPromptRect.size.width;
-	if (newPromptDescriptionRect.size.width > w)
-		w = newPromptDescriptionRect.size.width;
-
-	newBufferRect.size.width = w;
-	newPromptRect.size.width = w;
-	newPromptDescriptionRect.size.width = w;
-	
-	NSRect newWindowRect = [[self window] frame];
-	newWindowRect.size.width = w + 16;
-
-	h = newPromptRect.origin.y + newPromptRect.size.height + 10;	
-	newWindowRect.size.height = h;
-	
-	[[self window] setFrame:newWindowRect display:YES];
-	[_promptDescriptionTextField setFrame:newPromptDescriptionRect];
-	[_promptDescriptionTextField setNeedsDisplay:YES];
-	[_bufferTextField setFrame:newBufferRect];
-	[_bufferTextField setNeedsDisplay:YES];
-	[_promptTextField setFrame:newPromptRect];
-	[_promptTextField setNeedsDisplay:YES];		
-	[[[self window] contentView] setNeedsDisplay:YES];	
+	CGFloat width=460, padding=18;
+	NSAttributedString *desc=[_promptDescriptionTextField attributedStringValue];
+	CGFloat descHeight=MAX(27,ceil([desc boundingRectWithSize:NSMakeSize(width-2*padding,160) options:NSStringDrawingUsesLineFragmentOrigin|NSStringDrawingUsesFontLeading].size.height)+12);
+	CGFloat bufferHeight=MAX(42,_bufferHeight+16);
+	CGFloat height=padding+descHeight+10+bufferHeight+12+30+padding;
+	NSRect frame=[[self window] frame]; frame.size=NSMakeSize(width,height); [[self window] setFrame:frame display:YES];
+	[_promptDescriptionTextField setFrame:NSMakeRect(padding,padding,width-2*padding,descHeight)];
+	[_bufferTextField setFrame:NSMakeRect(padding,padding+descHeight+10,width-2*padding,bufferHeight)];
+	[_promptTextField setFrame:NSMakeRect(padding,padding+descHeight+10+bufferHeight+12,width-2*padding,30)];
+	[[[self window] contentView] setNeedsDisplay:YES];
 }
 - (void)autoLocation: (NSPoint)point
 {
@@ -201,12 +174,17 @@
 		return;
 	point.y -= [_bufferTextField frame].origin.y + 10;
 	point.x -= [_bufferTextField frame].origin.x;
+	NSScreen *screen=[NSScreen mainScreen];for(NSScreen *s in [NSScreen screens])if(NSPointInRect(point,[s frame])){screen=s;break;}
+	NSRect available=[screen visibleFrame],frame=[[self window] frame];
+	point.x=MAX(NSMinX(available),MIN(point.x,NSMaxX(available)-frame.size.width));
+	point.y=MAX(NSMinY(available),MIN(point.y,NSMaxY(available)-frame.size.height));
 	[[self window] setFrameOrigin:point];
 }
 - (void)setBufferHeight: (float)newHeight
 {
 	if (newHeight < 12.0)
 		newHeight = 12.0;
+	if (newHeight > 22.0) newHeight=22.0;
 	NSFont *font = [_bufferTextField font];
 	font = [NSFont fontWithName:[font fontName] size:newHeight];
 	[_bufferTextField setFont:font];

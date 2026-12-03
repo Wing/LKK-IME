@@ -6,6 +6,7 @@ file for terms.
 // [AUTO_HEADER]
 
 #import "TakaoPhrases.h"
+#import "../../Loaders/OSX-IMK/LKKBrandAppearance.h"
 
 @implementation TakaoPhrases
 
@@ -38,12 +39,14 @@ file for terms.
 	@catch(NSException *e) {
 		// NSLog(@"Exceptions raise on retreiving version info");	
 		NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Unable to export database.") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Uknow errors happend.")];
+		[alert setIcon:LKKBrandImage()];
 		[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:nil contextInfo:nil];
 		return;		
 	}
 
 	if (!ovService) {
 		NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Unable to export database.") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"If you are not runnung LKK, you are not able to export your database.")];
+		[alert setIcon:LKKBrandImage()];
 		[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:nil contextInfo:nil];
 		return;
 	}
@@ -64,11 +67,13 @@ file for terms.
 			if (rtn) {
 				NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Done!") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Your phrases are successfully exported.")];
 				[alert setAlertStyle:NSInformationalAlertStyle];
+				[alert setIcon:LKKBrandImage()];
 				[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:nil contextInfo:nil];
 			}
 			else {
 				NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Error") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Unable to export database.")];
 				[alert setAlertStyle:NSWarningAlertStyle];
+				[alert setIcon:LKKBrandImage()];
 				[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:nil contextInfo:nil];				
 			}
 		}
@@ -87,11 +92,13 @@ file for terms.
 	}
 	@catch(NSException *e) {
 		NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Unable to import database.") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Unknown errors happened.")];
+		[alert setIcon:LKKBrandImage()];
 		[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:nil contextInfo:nil];
 		return;		
 	}	
 	if (!ovService) {
 		NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Unable to import database.") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"If you are not runnung LKK, you are not able to import your database.")];
+		[alert setIcon:LKKBrandImage()];
 		[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:nil contextInfo:nil];
 		return;
 	}	
@@ -110,12 +117,14 @@ file for terms.
 			if (rtn) {
 				NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Done!") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Your phrases are successfully imported.")];
 				[alert setAlertStyle:NSInformationalAlertStyle];				
+				[alert setIcon:LKKBrandImage()];
 				[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:nil contextInfo:nil];				
 
 			}
 			else {
 				NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Error") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Unable to import database.")];
 				[alert setAlertStyle:NSWarningAlertStyle];
+				[alert setIcon:LKKBrandImage()];
 				[alert beginSheetModalForWindow:window modalDelegate:self didEndSelector:nil contextInfo:nil];
 			}
 		}

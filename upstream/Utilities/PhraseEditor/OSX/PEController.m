@@ -39,6 +39,7 @@ typedef unsigned int NSUInteger;
 		                               alternateButton:nil
 		                                   otherButton:nil
 		                     informativeTextWithFormat:LFLSTR(@"Since LKK is not running, you cannot use the Phrase Editor to alter your phrases.")];		
+		[alert setIcon:LKKBrandImage()];
 		[alert runModal];
 		[NSApp terminate:self];
 	}
@@ -266,6 +267,7 @@ typedef unsigned int NSUInteger;
 			if (rtn) {
 				NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Done") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Your phrases are successfully imported.")];
 				[alert setAlertStyle:NSInformationalAlertStyle];				
+				[alert setIcon:LKKBrandImage()];
 				[alert beginSheetModalForWindow:[self window]
                                   modalDelegate:self
                                  didEndSelector:nil
@@ -274,6 +276,7 @@ typedef unsigned int NSUInteger;
 			else {
 				NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Error") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Unable to import database.")];
 				[alert setAlertStyle:NSWarningAlertStyle];				
+				[alert setIcon:LKKBrandImage()];
 				[alert beginSheetModalForWindow:[self window]
                                   modalDelegate:self
                                  didEndSelector:nil
@@ -293,6 +296,7 @@ typedef unsigned int NSUInteger;
                                        alternateButton:nil
                                            otherButton:nil
                              informativeTextWithFormat:LFLSTR(@"If you are not runnung LKK, you are not able to import your database.")];
+		[alert setIcon:LKKBrandImage()];
 		[alert beginSheetModalForWindow:[self window]
                           modalDelegate:self
                          didEndSelector:nil
@@ -324,11 +328,13 @@ typedef unsigned int NSUInteger;
 			bool rtn = [_loader exportUserPhraseDBToFile:path];
 			if (rtn) { 
 				NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Done") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Your phrases are successfully exported.")]; 
+				[alert setIcon:LKKBrandImage()];
 				[alert setAlertStyle:NSInformationalAlertStyle]; [alert beginSheetModalForWindow:[self window] modalDelegate:self didEndSelector:nil contextInfo:nil]; 
 			} 
 			else { 
 				NSAlert *alert = [NSAlert alertWithMessageText:LFLSTR(@"Error") defaultButton:LFLSTR(@"OK") alternateButton:nil otherButton:nil informativeTextWithFormat:LFLSTR(@"Unable to export database.")]; 
 				[alert setAlertStyle:NSWarningAlertStyle];
+				[alert setIcon:LKKBrandImage()];
 				[alert beginSheetModalForWindow:[self window] modalDelegate:self didEndSelector:nil contextInfo:nil];
 			}
 		}
@@ -346,6 +352,7 @@ typedef unsigned int NSUInteger;
                                            otherButton:nil
                              informativeTextWithFormat:LFLSTR(@"If you are not runnung LKK, you are not able to export your database.")];
 
+		[alert setIcon:LKKBrandImage()];
 		[alert beginSheetModalForWindow:[self window]
                           modalDelegate:self
                          didEndSelector:nil

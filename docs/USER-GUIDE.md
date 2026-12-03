@@ -99,6 +99,13 @@ messages respect Reduce Motion.
 
 ## Updates and support
 
+Version 0.3.2 offers direct Smart Typing and Privacy controls and a grouped
+Settings Center. Tap and release Shift to toggle English when enabled; Caps
+Lock remains managed by macOS. LKK's separate status item follows the selected
+wing appearance and adds A for English; the system input-source icon is static.
+Opening Currency Conversion refreshes the fixed TWD reference table if the
+cache is older than two hours. The request contains no input or amount.
+
 Software Update checks the GitHub release manifest. A package must pass
 the checksum, macOS trust and signing-team checks before it opens automatically.
 Report ordinary bugs via [GitHub Issues](https://github.com/Wing/LKK-IME/issues)
