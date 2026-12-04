@@ -51,11 +51,13 @@
 		NSRectClip(aRect);
 		[[NSGraphicsContext currentContext] setShouldAntialias:NO];
 		w=MIN(w,MAX(0,NSWidth([self bounds])-12));
-		_cursorPosition = NSMakePoint(w + 5, aRect.size.height - 6);
+		CGFloat glyphHeight=ceil([[self font] ascender]-[[self font] descender]);
+		CGFloat bottom=MAX(3,(NSHeight(aRect)-glyphHeight)/2),top=MIN(NSHeight(aRect)-3,bottom+glyphHeight);
+		_cursorPosition = NSMakePoint(w + 5, top);
 		
 		NSBezierPath *cursorPath = [NSBezierPath bezierPath];
-		[cursorPath moveToPoint:NSMakePoint(w + 5, 6)];
-		[cursorPath lineToPoint:NSMakePoint(w + 5, aRect.size.height - 6)];
+		[cursorPath moveToPoint:NSMakePoint(w + 5, bottom)];
+		[cursorPath lineToPoint:NSMakePoint(w + 5, top)];
 		[cursorPath closePath];
 		[cursorPath setLineWidth:1.0];
 		[[NSColor labelColor] setStroke];
@@ -182,11 +184,8 @@
 }
 - (void)setBufferHeight: (float)newHeight
 {
-	if (newHeight < 12.0)
-		newHeight = 12.0;
-	if (newHeight > 22.0) newHeight=22.0;
-	NSFont *font = [_bufferTextField font];
-	font = [NSFont fontWithName:[font fontName] size:newHeight];
+	newHeight=20.0;
+	NSFont *font = [NSFont systemFontOfSize:newHeight weight:NSFontWeightMedium];
 	[_bufferTextField setFont:font];
 	_bufferHeight = newHeight;
 }

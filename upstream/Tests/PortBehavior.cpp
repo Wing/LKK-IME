@@ -252,9 +252,15 @@ int main(int argc, char** argv) {
         require(context->composingText()->composedCommittedText()=="💜","Emoji search commit mismatch");
         context->composingText()->finishCommit(); context->clear();
         require(press(*context,'`') && press(*context,'3'),"One-Key Calculator entry failed");
+        require(service.ownsOneKeyEvents(),"Tool prompt must own keyboard events");
+        require(press(*context,OVKeyCode::Up) && press(*context,OVKeyCode::Down) && press(*context,OVKeyCode::Left) && press(*context,OVKeyCode::Right),"Tool navigation must not escape to client");
+        require(press(*context,'x',OVKeyMask::Ctrl),"Tool modified key must not escape");
         for(char key:std::string("128*1.05"))require(press(*context,key,key=='*'?OVKeyMask::Shift:0),"Calculator key failed");
-        require(press(*context,OVKeyCode::Return) && browse->isInControl() && press(*context,'1'),"Calculator result panel failed");
+        require(press(*context,OVKeyCode::Return) && browse->isInControl() && service.ownsOneKeyEvents() && press(*context,'1'),"Calculator result panel failed");
         require(context->composingText()->composedCommittedText()=="134.4","One-Key Calculator commit mismatch");
+        require(!service.ownsOneKeyEvents(),"Event ownership must end after committing result");
+        context->composingText()->finishCommit();context->clear();
+        require(press(*context,'`')&&service.ownsOneKeyEvents()&&press(*context,OVKeyCode::Esc)&&!service.ownsOneKeyEvents(),"Cancel must release modal event ownership");
         context->deactivate();
         context.reset();
         service.setHookedServiceDelegate(nullptr);

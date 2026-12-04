@@ -55,6 +55,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     delete _context;
     [_composingBuffer release];
     [_lkkPairOpen release]; [_lkkPairClose release];
+    [_lkkOwnedKeyDowns release];
     [super dealloc];
 }
 
@@ -67,6 +68,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         _updateCommitStringBeforeCommit = NO;
         _commitFromOurselves = NO;
         _composingBuffer = [NSMutableString new];
+        _lkkOwnedKeyDowns = [NSMutableIndexSet new];
 		
 		[[OpenVanillaLoader sharedLock] lock];
 		_context = [OpenVanillaLoader sharedLoader]->createContext();
@@ -310,6 +312,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     [_composingBuffer setString:@""];
     
     _context->activate();
+    [_lkkOwnedKeyDowns removeAllIndexes];
 	_lkkLastKind=0; _lkkLastEnd=NSNotFound; _lkkShiftAlone=NO; _lkkShiftHeld=NO; _lkkSpacingBypass=NO;
     _lkkEnglish=LKKPersistentEnglish && LKKOption(@"ShiftToggle");
     _lkkTemporaryEnglish=NO;
@@ -369,8 +372,8 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 }
 - (BOOL)lkkToggleEnglish:(BOOL)temporary sender:(id)sender
 {
-    if (_lkkPairOpen || !_context->readingText()->isEmpty() || [OpenVanillaLoader sharedLoaderService]->prompt().size() || _context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible()) return NO;
-    if (!_context->composingText()->isEmpty()) { [self commitComposition:sender]; [self _resetUI]; }
+    if ([OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents()) return NO;
+    if (_lkkPairOpen || !_context->readingText()->isEmpty() || !_context->composingText()->isEmpty() || _context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible()) { [self commitComposition:sender]; [self _resetUI]; }
     _lkkEnglish=temporary?YES:!_lkkEnglish; _lkkTemporaryEnglish=temporary;
     if(!temporary)LKKPersistentEnglish=_lkkEnglish;
     [CVNotifyController notify:_lkkEnglish?@"LKK · A":@"LKK · 中"];
@@ -383,6 +386,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 }
 - (void)commitComposition:(id)sender 
 {    
+    if ([OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents() && !_commitFromOurselves) return;
     // NSLog(@"commitComposition (client %08x), identifier: %@", sender, [sender bundleIdentifier]);
 
 	bool readingBufferEmpty = _context->readingText()->isEmpty();
@@ -438,15 +442,28 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 {
 	// update loader service
 	PVLoaderService* loaderService = [OpenVanillaLoader sharedLoaderService];
+    BOOL oneKeyOwned=loaderService->ownsOneKeyEvents();
+    BOOL keyboardEvent=[event type]==NSKeyDown || [event type]==NSKeyUp || [event type]==NSFlagsChanged;
+    BOOL physicalShift=keyboardEvent && ([event keyCode]==56 || [event keyCode]==60);
+    if([event type]==NSKeyUp){
+        BOOL wasOwned=[_lkkOwnedKeyDowns containsIndex:[event keyCode]];
+        [_lkkOwnedKeyDowns removeIndex:[event keyCode]];
+        if(wasOwned || oneKeyOwned)return YES;
+        if(physicalShift && _lkkShiftHeld && _lkkShiftAlone && LKKOption(@"ShiftToggle")) { _lkkShiftHeld=NO;_lkkShiftAlone=NO;return [self lkkToggleEnglish:NO sender:sender]; }
+        if(physicalShift){_lkkShiftHeld=NO;_lkkShiftAlone=NO;}
+        return NO;
+    }
 
     // NSLog(@"handleEvent (client %08x), type = %08x, modifier = %08x, event: %@", sender, [event type], [event modifierFlags], event);
 	
     if ([event type] == NSFlagsChanged) {
+        if(oneKeyOwned){_lkkShiftHeld=NO;_lkkShiftAlone=NO;return YES;}
         if (LKKOption(@"ShiftToggle")) {
             NSUInteger flags=[event modifierFlags]&NSEventModifierFlagDeviceIndependentFlagsMask;
             BOOL shift=(flags&NSEventModifierFlagShift)!=0;
-            if (shift && !_lkkShiftHeld && !(flags&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand|NSEventModifierFlagCapsLock)) && ([event keyCode]==56 || [event keyCode]==60)) _lkkShiftAlone=YES;
-            else if (!shift && _lkkShiftHeld && _lkkShiftAlone && !(flags&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand))) { _lkkShiftAlone=NO; [self lkkToggleEnglish:NO sender:sender]; }
+            if (shift && !_lkkShiftHeld && !(flags&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand)) && (physicalShift || [event keyCode]==0)) { _lkkShiftAlone=YES; _lkkShiftKeyCode=[event keyCode]; }
+            else if(shift && _lkkShiftHeld && !(flags&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand)) && (physicalShift || [event keyCode]==0)) { if(physicalShift && _lkkShiftKeyCode && _lkkShiftKeyCode!=[event keyCode])_lkkShiftAlone=NO; }
+            else if (!shift && _lkkShiftHeld && _lkkShiftAlone && !(flags&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand))) { _lkkShiftAlone=NO; _lkkShiftHeld=NO; return [self lkkToggleEnglish:NO sender:sender]; }
             else _lkkShiftAlone=NO;
             _lkkShiftHeld=shift;
         }
@@ -465,13 +482,17 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         [self commitComposition:sender]; [self _resetUI]; return NO;
     }
     else if ([event type] == NSKeyDown) {
+        if(oneKeyOwned)[_lkkOwnedKeyDowns addIndex:[event keyCode]];
+        if(oneKeyOwned&&physicalShift)return YES;
+        if(physicalShift && !oneKeyOwned && LKKOption(@"ShiftToggle")){ if(!_lkkShiftHeld){_lkkShiftHeld=YES;_lkkShiftKeyCode=[event keyCode];_lkkShiftAlone=([event modifierFlags]&(NSEventModifierFlagControl|NSEventModifierFlagOption|NSEventModifierFlagCommand))==0;}else if(_lkkShiftKeyCode && _lkkShiftKeyCode!=[event keyCode])_lkkShiftAlone=NO;return YES; }
         _lkkShiftAlone=NO;
         NSUInteger modifiers=[event modifierFlags];
         NSString *typed=[event characters];
         BOOL command=(modifiers&(NSEventModifierFlagCommand|NSEventModifierFlagControl|NSEventModifierFlagOption))!=0;
-        if (LKKOption(@"TemporaryEnglish") && (modifiers&NSEventModifierFlagControl) && (modifiers&NSEventModifierFlagCommand) && !(modifiers&(NSEventModifierFlagShift|NSEventModifierFlagOption)) && [[[event charactersIgnoringModifiers] lowercaseString] isEqual:LKKShortcut(@"TemporaryEnglish",@"/")]) return [self lkkToggleEnglish:YES sender:sender];
-        if (LKKOption(@"SmartSpacing") && (modifiers&NSEventModifierFlagControl) && (modifiers&NSEventModifierFlagCommand) && !(modifiers&(NSEventModifierFlagShift|NSEventModifierFlagOption)) && [[[event charactersIgnoringModifiers] lowercaseString] isEqual:LKKShortcut(@"SpacingBypass",@";")]) { _lkkSpacingBypass=!_lkkSpacingBypass; _lkkLastKind=0; [CVNotifyController notify:_lkkSpacingBypass?@"智慧空格：暫停":@"智慧空格：啟用"]; return YES; }
-        if (_lkkEnglish && (LKKOption(@"ShiftToggle") || LKKOption(@"TemporaryEnglish"))) {
+        if(oneKeyOwned&&command)return YES;
+        if (!oneKeyOwned && LKKOption(@"TemporaryEnglish") && (modifiers&NSEventModifierFlagControl) && (modifiers&NSEventModifierFlagCommand) && !(modifiers&(NSEventModifierFlagShift|NSEventModifierFlagOption)) && [[[event charactersIgnoringModifiers] lowercaseString] isEqual:LKKShortcut(@"TemporaryEnglish",@"/")]) return [self lkkToggleEnglish:YES sender:sender];
+        if (!oneKeyOwned && LKKOption(@"SmartSpacing") && (modifiers&NSEventModifierFlagControl) && (modifiers&NSEventModifierFlagCommand) && !(modifiers&(NSEventModifierFlagShift|NSEventModifierFlagOption)) && [[[event charactersIgnoringModifiers] lowercaseString] isEqual:LKKShortcut(@"SpacingBypass",@";")]) { _lkkSpacingBypass=!_lkkSpacingBypass; _lkkLastKind=0; [CVNotifyController notify:_lkkSpacingBypass?@"智慧空格：暫停":@"智慧空格：啟用"]; return YES; }
+        if (!oneKeyOwned && _lkkEnglish && (LKKOption(@"ShiftToggle") || LKKOption(@"TemporaryEnglish"))) {
             if (!command && typed.length==1 && [typed characterAtIndex:0]>=32 && [typed characterAtIndex:0]<=126) {
                 [self lkkInsert:typed sender:sender];
                 if (_lkkTemporaryEnglish && [typed isEqual:@" "]) { _lkkEnglish=NO; _lkkTemporaryEnglish=NO; [CVNotifyController notify:@"LKK · 中"]; LKKShowModeIndicator(YES,NO); }
@@ -494,7 +515,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
             NSDictionary *closers=@{@"）":@")",@"］":@"]",@"｝":@"}",@"」":@"\""};
             if ([typed isEqual:closers[_lkkPairClose]]) { [self commitComposition:sender]; [self _resetUI]; return YES; }
         }
-        if (LKKOption(@"SmartPunctuation") && !_lkkPairOpen && !command && emptyComposition && !panelActive && [sender respondsToSelector:@selector(setMarkedText:selectionRange:replacementRange:)] && [sender respondsToSelector:@selector(selectedRange)]) {
+        if (!oneKeyOwned && LKKOption(@"SmartPunctuation") && !_lkkPairOpen && !command && emptyComposition && !panelActive && [sender respondsToSelector:@selector(setMarkedText:selectionRange:replacementRange:)] && [sender respondsToSelector:@selector(selectedRange)]) {
             NSDictionary *pairs=@{@"(":@"（）",@"[":@"［］",@"{":@"｛｝",@"\"":@"「」"};
             NSString *pair=pairs[typed];
             NSRange selected=[sender selectedRange];
@@ -614,7 +635,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 		
 		// Backslash + Ctrl
 #if (MAC_OS_X_VERSION_MAX_ALLOWED >= MAC_OS_X_VERSION_10_5)
-		if (key.isCtrlPressed() && key.keyCode() == '\\') {			
+		if (!oneKeyOwned && key.isCtrlPressed() && key.keyCode() == '\\') {
 			OVKeyValueMap kvm = [OpenVanillaLoader sharedLoader]->configKeyValueMap();
 			string shouldUseControlBackslahs = kvm.stringValueForKey("ToggleInputMethodWithControlBackslash");
 			if (shouldUseControlBackslahs == "true") {
@@ -659,7 +680,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
             newBuffer.setCursorPosition(combinedBuffer.cursorPosition());
             newBuffer.updateDisplay();            
             combinedBuffer = PVCombinedUTF16TextBuffer(promptBuffer, newBuffer);
-			[_composingBuffer setString:@" "];        			
+			[_composingBuffer setString:@""]; // Tool text belongs only to its own window.
         }
         else {
 			[_composingBuffer setString:[NSString stringWithUTF8String:combinedBuffer.composedText().c_str()]];
@@ -807,6 +828,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 		loaderService->setLog(savedLog);
 
         if (!isHandled) { if(_lkkPairOpen){[self commitComposition:sender];[self _resetUI];} _lkkLastKind=0; _lkkLastEnd=NSNotFound; }
+        if(oneKeyOwned || loaderService->ownsOneKeyEvents()){[_lkkOwnedKeyDowns addIndex:[event keyCode]];return YES;}
         return isHandled;    
     }    
     

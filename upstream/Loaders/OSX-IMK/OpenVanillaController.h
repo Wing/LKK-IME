@@ -18,7 +18,9 @@ using namespace OpenVanilla;
     BOOL _commitFromOurselves;
     BOOL _lkkEnglish, _lkkShiftAlone, _lkkShiftHeld, _lkkTemporaryEnglish, _lkkSpacingBypass;
     NSUInteger _lkkLastKind, _lkkLastEnd;
+    unsigned short _lkkShiftKeyCode;
     NSString *_lkkPairOpen, *_lkkPairClose;
+    NSMutableIndexSet *_lkkOwnedKeyDowns;
 	
     // application-specific fixes
     BOOL _doNotClearContextStateEvenWithForcedCommit;

@@ -89,7 +89,10 @@ namespace OpenVanilla {
     };
 
     class OVLoaderService : public OVBase {
+        bool m_lkkOwnsOneKeyEvents = false;
     public:
+        void setOneKeyEventOwnership(bool owns) { m_lkkOwnsOneKeyEvents = owns; }
+        bool ownsOneKeyEvents() const { return m_lkkOwnsOneKeyEvents; }
         virtual void beep() = 0;
         virtual void notify(const string& message) = 0;
         virtual void HTMLNotify(const string& content) = 0;

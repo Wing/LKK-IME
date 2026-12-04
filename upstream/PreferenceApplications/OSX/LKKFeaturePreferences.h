@@ -71,6 +71,30 @@ static NSDictionary *LKKNativeSettings(id original) {
 - (void)choose:(NSButton *)sender { self.selected=sender.tag; [NSApp stopModalWithCode:NSModalResponseStop]; }
 @end
 
+@interface LKKPhraseVariableEditor : NSObject <NSTextViewDelegate>
+@property(assign) NSTextView *editor;
+@property(assign) NSTextField *preview;
+@property(assign) NSPopUpButton *variables;
+- (void)insertVariable:(id)sender;
+- (void)refreshPreview;
+@end
+@implementation LKKPhraseVariableEditor
+- (void)refreshPreview {
+    NSString *text=self.editor.string ?: @""; NSRange selected=self.editor.selectedRange;
+    NSString *line=@""; if(text.length){NSUInteger index=MIN(selected.location,text.length-1);line=[text substringWithRange:[text lineRangeForRange:NSMakeRange(index,0)]];}
+    if(!line.length)line=@"今天 {date}，現在 {time}";
+    NSString *expanded=LKKExpandPhrase([line stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]],[NSDate date]);
+    self.preview.stringValue=[@"預覽：" stringByAppendingString:expanded];
+}
+- (void)textDidChange:(NSNotification *)notification { [self refreshPreview]; }
+- (void)textViewDidChangeSelection:(NSNotification *)notification { [self refreshPreview]; }
+- (void)insertVariable:(id)sender {
+    NSInteger index=self.variables.indexOfSelectedItem;NSArray *catalog=LKKPhraseVariables();if(index<0||(NSUInteger)index>=catalog.count)return;
+    [self.editor insertText:catalog[index][0] replacementRange:self.editor.selectedRange];
+    [[self.editor window] makeFirstResponder:self.editor]; [self refreshPreview];
+}
+@end
+
 @implementation TakaoPreference (LKKFeatures)
 - (void)showAdvancedFeatures:(NSButton *)sender
 {
@@ -223,9 +247,10 @@ static NSDictionary *LKKNativeSettings(id original) {
 {
     NSString *key = [sender representedObject];
     if (![@[@"QuickPhrases",@"CustomSymbols",@"FavoriteSymbols"] containsObject:key]) return;
-    NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0,0,385,245)] autorelease];
-    LKKLabel(@"One item per line; stored on this Mac",NSMakeRect(0,219,385,22),view);
-    NSScrollView *scroll = [[[NSScrollView alloc] initWithFrame:NSMakeRect(0,0,385,212)] autorelease];
+    BOOL phrases=[key isEqualToString:@"QuickPhrases"]; CGFloat width=phrases?500:385, bottom=phrases?166:0;
+    NSView *view = [[[NSView alloc] initWithFrame:NSMakeRect(0,0,width,245+bottom)] autorelease];
+    LKKLabel(@"One item per line; stored on this Mac",NSMakeRect(0,219+bottom,width,22),view);
+    NSScrollView *scroll = [[[NSScrollView alloc] initWithFrame:NSMakeRect(0,bottom,width,212)] autorelease];
     [scroll setHasVerticalScroller:YES];
     [scroll setBorderType:NSBezelBorder];
     NSTextView *editor = [[[NSTextView alloc] initWithFrame:[[scroll contentView] bounds]] autorelease];
@@ -234,10 +259,20 @@ static NSDictionary *LKKNativeSettings(id original) {
     [editor setString:[LKKFeatureList(key) componentsJoinedByString:@"\n"]];
     [scroll setDocumentView:editor];
     [view addSubview:scroll];
+    LKKPhraseVariableEditor *controller=nil;
+    if(phrases){controller=[[[LKKPhraseVariableEditor alloc] init] autorelease];controller.editor=editor;
+        LKKLabel(@"可用變數（選擇後插入游標位置）",NSMakeRect(0,139,width,22),view);
+        NSPopUpButton *picker=[[[NSPopUpButton alloc] initWithFrame:NSMakeRect(0,106,360,30) pullsDown:NO] autorelease];
+        for(NSArray *entry in LKKPhraseVariables())[picker addItemWithTitle:[NSString stringWithFormat:@"%@ · %@ · %@",entry[0],entry[1],LKKExpandPhrase(entry[0],[NSDate date])]];
+        [view addSubview:picker];controller.variables=picker;
+        NSButton *insert=[NSButton buttonWithTitle:@"插入變數" target:controller action:@selector(insertVariable:)];insert.frame=NSMakeRect(365,106,135,30);[view addSubview:insert];
+        NSTextField *preview=[NSTextField wrappingLabelWithString:@""];preview.frame=NSMakeRect(0,5,width,91);preview.font=[NSFont systemFontOfSize:15];[view addSubview:preview];controller.preview=preview;editor.delegate=controller;[controller refreshPreview];
+    }
     NSAlert *alert = LKKDialog([sender title],view,NO);
     if([key isEqualToString:@"QuickPhrases"])alert.informativeText=@"每行一個短語。例如：今天 {date}，現在 {time}。儲存後從一點通 → 快速短語選取，即會展開日期、時間。";
     if ([alert runModal] == NSAlertFirstButtonReturn)
         LKKSetFeatureValue(key,LKKNormalizeLines([editor string],300,[key isEqualToString:@"QuickPhrases"] ? 512 : 64));
+    editor.delegate=nil;
 }
 
 - (void)editEmojiAndShortcuts:(id)sender

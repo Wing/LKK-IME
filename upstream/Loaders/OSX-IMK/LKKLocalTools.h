@@ -64,10 +64,12 @@ static NSString *LKKUnicodeCharacter(NSString *input) {
     unsigned int value=0; if(![[NSScanner scannerWithString:s] scanHexInt:&value]||value<32||value>0x10ffff||(value>=0xd800&&value<=0xdfff)|| (value>=0x7f&&value<=0x9f)) return nil;
     uint32_t cp=CFSwapInt32HostToLittle(value); return [[[NSString alloc] initWithBytes:&cp length:4 encoding:NSUTF32LittleEndianStringEncoding] autorelease];
 }
+static NSArray *LKKPhraseVariables(void) { return @[@[@"{date}",@"日期",@"yyyy-MM-dd"],@[@"{time}",@"時間",@"HH:mm"],@[@"{datetime}",@"日期與時間",@"yyyy-MM-dd HH:mm"],@[@"{year}",@"年份",@"yyyy"]]; }
 static NSString *LKKExpandPhrase(NSString *phrase, NSDate *date) {
     NSDateFormatter *formatter=[[[NSDateFormatter alloc] init] autorelease];
-    NSDictionary *variables=@{@"{date}":@"yyyy-MM-dd",@"{time}":@"HH:mm",@"{datetime}":@"yyyy-MM-dd HH:mm",@"{year}":@"yyyy"};
-    for(NSString *key in variables) { formatter.dateFormat=variables[key]; phrase=[phrase stringByReplacingOccurrencesOfString:key withString:[formatter stringFromDate:date]]; }
+    formatter.locale=[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease];
+    formatter.calendar=[[[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian] autorelease];
+    for(NSArray *entry in LKKPhraseVariables()) { formatter.dateFormat=entry[2]; phrase=[phrase stringByReplacingOccurrencesOfString:entry[0] withString:[formatter stringFromDate:date]]; }
     return phrase;
 }
 // Only a fixed public rate table is downloaded. Amounts/queries are never transmitted.

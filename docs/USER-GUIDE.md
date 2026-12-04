@@ -99,6 +99,8 @@ messages respect Reduce Motion.
 
 ## Updates and support
 
+Version 0.3.4 keeps key-down and paired key-up events that are delivered to the input method within the One-Key session. Quick phrases have a variable picker and local live preview for `{date}`, `{time}`, `{datetime}` and `{year}`. Shift tap toggles LKK's own English mode, allowing spacing across modes; if an app does not forward modifier events, use LKK's menu or the system's own input-source toggle. No global keyboard monitor is required.
+
 Version 0.3.2 offers direct Smart Typing and Privacy controls and a grouped
 Settings Center. Tap and release Shift to toggle English when enabled; Caps
 Lock remains managed by macOS. LKK's separate status item follows the selected

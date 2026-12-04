@@ -69,6 +69,7 @@ YKAFOneKeyContext::~YKAFOneKeyContext()
 
 void YKAFOneKeyContext::clear(OVLoaderService* loaderService)
 {
+    loaderService->setOneKeyEventOwnership(false);
     m_emojiPanelMode = 0;
     m_emojiValues.clear();
     m_loggingUserInput = false;
@@ -108,6 +109,7 @@ bool YKAFOneKeyContext::showEmojiPanel(const string& request, bool groups, OVCan
     panel->updateDisplay();
     panel->show();
     panel->yieldToCandidateEventHandler();
+    loaderService->setOneKeyEventOwnership(true);
     return true;
 }
 
@@ -274,6 +276,7 @@ bool YKAFOneKeyContext::handleKey(OVKey* key, OVTextBuffer* readingText, OVTextB
 		panel->updateDisplay();
 		panel->show();
 		panel->yieldToCandidateEventHandler();
+        loaderService->setOneKeyEventOwnership(true);
 		return true;
 	}
 
@@ -350,7 +353,7 @@ bool YKAFOneKeyContext::handleKey(OVKey* key, OVTextBuffer* readingText, OVTextB
 	}
 
 	if (m_invokingFeature->isKeyTrue("RecordsKeyStrokeOnly")) {
-		if (key->isCtrlPressed() || key->isCommandPressed() || key->isOptPressed()) return false;
+		if (key->isCtrlPressed() || key->isCommandPressed() || key->isOptPressed()) { loaderService->beep(); return true; }
 		if (key->keyCode()<32 || key->keyCode()>126 || m_loggingText.size()>=256) { loaderService->beep(); return true; }
 		if (key->isDirectTextKey() || key->isCapsLockOn())  {
             m_loggingText += string(1, toupper((char)key->keyCode()));
@@ -391,12 +394,14 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
     // see if we need to log
     PVPlistValue* farray = m_oneKeyData->valueForKey("Features");
     if (!farray) {
+        clear(loaderService);
         return true;
     }
     
     m_invokingFeature = farray->arrayElementAtIndex(index);
     
     if (!m_invokingFeature) {
+        clear(loaderService);
         return true;
     }
     
@@ -418,10 +423,12 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
 
         // invoke the feature, and returns
         m_invokingFeature = 0;
+        loaderService->setOneKeyEventOwnership(false);
         return true;
     }
 
     m_loggingUserInput = true;
+    loaderService->setOneKeyEventOwnership(true);
     if(m_invokingFeature->stringValueForKey("Action")=="Currency") loaderService->loaderSpecificDataObjectForName("LKKCurrencyRefresh");
     string lstr;
     
