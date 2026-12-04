@@ -68,7 +68,7 @@ count trends. Per-app profiles do not change the global input mode.
 
 ## 0.3: optional smart typing and local tools
 
-General → Advanced Features offers independent opt-in Shift toggling (when no
+General → Smart Typing offers independent opt-in Shift toggling (when no
 composition or candidate panel is active), temporary English (`Control + Command + /`
 by default, returns on space, Enter or Escape), smart boundary spacing,
 paired punctuation on clients supporting marked text (the pair wraps the next
@@ -79,19 +79,37 @@ text, only operates at tracked adjacent Chinese/English letter boundaries, skips
 common code editors and terminals, supports per-app disabling and a temporary
 bypass (Control + Command + semicolon by default). Digits are not forced to have
 spaces. Privacy mode pauses new learning, phrase creation, Emoji history and
-word counts. Existing data is not deleted.
+word counts. Use General → Privacy Mode to enable it directly. Existing data is not deleted.
 
 Set the preferred Emoji skin tone, customize three candidate colors with a live
 sample preview, import/export contrast-checked themes and migrate primary native
 and advanced settings (vocabulary backups remain separate). Quick phrase variables
 `{date}`, `{time}`, `{datetime}` and `{year}` expand when selected.
 
-One-Key adds a local calculator (`128*1.05`), units (`10 km mi`), Unicode (`U+1F49C`)
+One-Key adds a local calculator (`128*1.05`), units (`10 km mi`), temperature (`32 f c`), Unicode (`U+1F49C`)
 and reference currency conversions (`100 USD TWD`). Explicitly update the fixed
 TWD reference table in Advanced Features first. [Frankfurter](https://frankfurter.dev/)
 rates are dated references, not live trading or bank quotes. Converted amounts
 and queries stay offline. For actual Bank of Taiwan quotes use its [official
 site](https://rate.bot.com.tw/xrt/).
+
+Open One-Key, select a tool with an arrow or number key, enter the expression,
+press Return, and select the result to insert it into the original input field.
+Escape cancels. Version 0.3.5 uses a separate focus panel; cross-application
+focus regression testing remains a release gate.
+
+### Quick phrase variables
+
+Open the quick phrase editor under More Settings → Tools. For example, add
+`Meeting date: {date}`. Choose the phrase in One-Key to expand the current local
+date. The editor offers a variable picker and live local preview.
+
+| Variable | Meaning |
+| --- | --- |
+| `{date}` | Date |
+| `{time}` | Time |
+| `{datetime}` | Date and time |
+| `{year}` | Year |
 
 Annual review uses locally collected monthly totals from 0.3 onward, only when
 Word Count is enabled. Optional logo animation and thousand-character milestone
@@ -99,10 +117,9 @@ messages respect Reduce Motion.
 
 ## Updates and support
 
-Version 0.3.4 keeps key-down and paired key-up events that are delivered to the input method within the One-Key session. Quick phrases have a variable picker and local live preview for `{date}`, `{time}`, `{datetime}` and `{year}`. Shift tap toggles LKK's own English mode, allowing spacing across modes; if an app does not forward modifier events, use LKK's menu or the system's own input-source toggle. No global keyboard monitor is required.
-
-Version 0.3.2 offers direct Smart Typing and Privacy controls and a grouped
-Settings Center. Tap and release Shift to toggle English when enabled; Caps
+Tap and release Shift to toggle LKK's internal English mode when enabled;
+if an app does not forward modifier events, use LKK's menu or the system's
+own input-source toggle. No global keyboard monitor is required. Caps
 Lock remains managed by macOS. LKK's separate status item follows the selected
 wing appearance and adds A for English; the system input-source icon is static.
 Opening Currency Conversion refreshes the fixed TWD reference table if the
@@ -113,3 +130,5 @@ the checksum, macOS trust and signing-team checks before it opens automatically.
 Report ordinary bugs via [GitHub Issues](https://github.com/Wing/LKK-IME/issues)
 without sharing private text, dictionaries or logs. See the [privacy policy](PRIVACY.md)
 and [security reporting policy](../SECURITY.md).
+
+See the [changelog](../CHANGELOG.md) and [release notes](RELEASE-NOTES.md) for version history.

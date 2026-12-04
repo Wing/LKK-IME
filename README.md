@@ -5,57 +5,86 @@
   <img src="Resources/Brand/app-angel.svg" alt="LKK input method logo" width="128" height="128">
 </picture>
 
-LKK 是一款源自 Yahoo! KeyKey 的開源繁體中文輸入法。出於對經典輸入法的懷念，本專案希望透過移植與維護，讓熟悉 Yahoo! KeyKey 的使用者能夠在現代 macOS 上延續原有的使用體驗。
+[繁體中文](#繁體中文) · [English](#english)
 
-LKK is an open-source Traditional Chinese input method derived from Yahoo! KeyKey. Inspired by nostalgia for the classic input method, this project aims to preserve its original user experience and keep it running on modern macOS.
+## 繁體中文
 
-原始碼基礎 / Upstream: [YahooArchive/KeyKey](https://github.com/YahooArchive/KeyKey) 1.1.2528. [Porting scope](docs/UPSTREAM.md).
+LKK 是源自 Yahoo! KeyKey 的開源繁體中文輸入法。出於對經典輸入法的懷念，本專案希望在現代 macOS 上延續原有的操作體驗，並以選用功能補上這些年錯過的進化。
 
-## 功能 / Features
+### 功能
 
-- 原版智慧注音、傳統注音、倉頡及速成 / Original Smart Mandarin, Traditional Mandarin, Cangjie and Simplex.
-- 原版組字、候選視窗、標點、快捷鍵與偏好設定 / Original composition, candidate panels, punctuation, shortcuts and preferences.
-- Apple Silicon 原生建置 / Native ARM64 build.
-- 本機詞庫、個人化學習與匯入前備份 / Local vocabulary, personalization and recovery export before import.
-- 候選字配色主題及天使／惡魔 Logo / Candidate color themes and angel/devil branding.
-- 本機 Emoji 候選、中文搜尋、分類與最近使用 / Local Emoji suggestions, Chinese search, categories and recents.
-- 進階設定、快速短語、符號收藏、快捷鍵、個別 App 外觀及本機統計 / Advanced settings, snippets, symbol favorites, configurable shortcuts, per-app appearance and local statistics.
-- 選用的 Shift 中英切換、暫時英文、智慧間距、注音容錯、成對標點及隱私模式 / Optional Shift mode switching, temporary English, smart spacing, phonetic fallback, paired punctuation and privacy mode.
-- Emoji 膚色偏好、色彩主題編輯、設定遷移、一點通本機工具 / Emoji skin-tone preference, custom theme editing, settings migration and local One-Key utilities.
-- 不使用已停止的 Yahoo 線上服務或遙測 / No retired Yahoo online services or telemetry.
+- 保留好打注音、傳統注音、倉頡、簡易及原版組字、選字、翻頁、標點操作。
+- Apple Silicon 原生建置、本機詞庫與個人化學習、詞庫與設定遷移。
+- 選用的中英切換、智慧間距、注音容錯、成對標點及隱私模式。
+- Emoji 中文候選、搜尋、分類、最近使用、膚色偏好。
+- 一點通：快速短語、符號、計算、單位及匯率換算、Unicode 字元。
+- 天使／惡魔 Logo、候選窗主題、即時預覽、個別 App 設定、本機統計。
 
-## 建置 / Build
+### 安裝與使用
 
-需要 Apple Silicon Mac、macOS 26 或更新版本、完整 Xcode 與 Python 3。首次建置會下載並核對公開詞庫資料。執行：
+目前是開發測試版本，尚未完成 Developer ID 簽署及 Apple 公證。正式安裝程式將於驗證後提供於 [Releases](https://github.com/Wing/LKK-IME/releases)。安裝後，於「系統設定 → 鍵盤 → 文字輸入 → 編輯」加入 LKK。
 
-Requires an Apple Silicon Mac, macOS 26 or later, Xcode and Python 3. The first build downloads and verifies public vocabulary data.
+- [完整使用說明](docs/USER-GUIDE-zh-TW.md)
+- [版本變更紀錄](CHANGELOG.md) · [發布說明](docs/RELEASE-NOTES.md)
+- [隱私政策](docs/PRIVACY.md) · [安全回報](SECURITY.md)
+- [後續規劃](docs/ROADMAP.md) · [發布程序](docs/RELEASE.md)
+
+### 從原始碼建置
+
+需要 Apple Silicon Mac、macOS 26 或更新版本、完整 Xcode 與 Python 3。首次建置下載並核對公開詞庫及 Emoji 資料。
 
 ```sh
 bash scripts/build.sh
 ```
 
-建置程序保留原版 Xcode 目標，產生替代詞庫並執行測試，最後在 `build/artifacts/` 輸出開發版 ZIP、PKG 及 SHA-256 校驗值。
+建置保留原版 Xcode 目標，產生替代資料庫並執行測試；開發版 ZIP、PKG 及 SHA-256 校驗值位於 `build/artifacts/`。
 
-The script builds the original Xcode targets, generates the replacement SQLite database, tests the original input contexts, and creates an ad-hoc-signed development ZIP, PKG, and SHA-256 checksums in `build/artifacts/`.
+### 狀態與隱私
 
-## 軟體更新 / Software updates
+日常輸入、學習、短語及統計以本機處理，不使用已停用的 Yahoo 服務或遙測。軟體更新使用 GitHub；匯率工具使用參考匯率，不傳送金額或輸入文字。原始商業詞庫未包含，候選詞排序及繁簡轉換可能不同。注音為主要維護模式；倉頡與簡易通過基礎自動化測試，歡迎透過 [Issues](https://github.com/Wing/LKK-IME/issues) 回報或貢獻，請勿上傳私人輸入內容或詞庫。
 
-偏好設定的「軟體更新」從 GitHub 取得版本資訊，並在你按下下載更新後驗證安裝檔 SHA-256。下載期間可關閉偏好設定視窗；只有通過 macOS 安裝信任檢查且簽章團隊與目前安裝版本一致的安裝檔才會自動開啟安裝器。開發版會提示並開啟發布頁，並不自動安裝。
+### 授權與來源
 
-The Software Update pane checks GitHub for release information and verifies SHA-256. Downloads continue when preferences are closed. Automatic opening requires macOS install trust and a Developer ID Installer belonging to the same signing team as the installed app. Development builds instead direct users to the releases page.
+本專案採 BSD-3-Clause，保留原始著作權及第三方授權。原始碼基於 [YahooArchive/KeyKey](https://github.com/YahooArchive/KeyKey) 1.1.2528。詳見[移植範圍](docs/UPSTREAM.md)、[授權全文](LICENSE)、[第三方聲明](docs/THIRD-PARTY-NOTICES.md)及[授權文件](Licenses/)。LKK 為獨立專案，非 Yahoo 官方產品。
 
-## 使用說明 / User guide
+---
 
-- [繁體中文](docs/USER-GUIDE-zh-TW.md) · [English](docs/USER-GUIDE.md)
-- [隱私政策 / Privacy](docs/PRIVACY.md) · [安全回報 / Security](SECURITY.md)
-- [後續規劃 / Roadmap](docs/ROADMAP.md) · [發行程序 / Release process](docs/RELEASE.md)
+## English
 
-## 狀態 / Status
+LKK is an open-source Traditional Chinese input method derived from Yahoo! KeyKey. Inspired by nostalgia for the classic input method, it preserves the original interaction on modern macOS while offering optional improvements.
 
-目前為開發測試版本，尚未完成 Apple 公證。原始商業詞庫未包含於本專案，因此候選詞排序與繁簡轉換結果可能有所不同。注音是主要維護模式；倉頡與簡易通過基礎自動化測試，歡迎熟悉的使用者提供回饋。
+### Features
 
-This is a development build, not a notarized public installer. The original proprietary language model is not redistributed; ranking and phrase conversion may differ. Bopomofo is the primary maintained mode; Cangjie and Simplex receive basic automated checks and welcome community feedback.
+- Original Smart Mandarin, Traditional Mandarin, Cangjie and Simplex, including composition, candidate navigation and punctuation.
+- Native Apple Silicon build, local vocabulary and learning, vocabulary and settings migration.
+- Optional Chinese/English switching, smart spacing, phonetic fallback, paired punctuation and privacy mode.
+- Emoji suggestions, search, categories, recents and skin-tone preference.
+- One-Key utilities: snippets, symbols, calculations, unit and currency conversions, Unicode characters.
+- Angel/devil branding, candidate themes and previews, per-app preferences and local statistics.
 
-## 授權 / License
+### Installation and usage
 
-BSD-3-Clause. See [LICENSE](LICENSE) and [third-party notices](docs/THIRD-PARTY-NOTICES.md). LKK is an independent project, not affiliated with or endorsed by Yahoo.
+Development builds are not yet Developer ID signed or notarized. The verified installer will be available on [Releases](https://github.com/Wing/LKK-IME/releases). After installation, add LKK in System Settings → Keyboard → Text Input → Edit.
+
+- [User guide](docs/USER-GUIDE.md)
+- [Changelog](CHANGELOG.md) · [Release notes](docs/RELEASE-NOTES.md)
+- [Privacy policy](docs/PRIVACY.md) · [Security reporting](SECURITY.md)
+- [Roadmap](docs/ROADMAP.md) · [Release process](docs/RELEASE.md)
+
+### Build from source
+
+Requires an Apple Silicon Mac, macOS 26 or later, Xcode and Python 3. The first build downloads and verifies public vocabulary and Emoji data.
+
+```sh
+bash scripts/build.sh
+```
+
+The build preserves the original Xcode targets, generates a replacement database, runs tests, and creates development ZIP and PKG artifacts and SHA-256 checksums in `build/artifacts/`.
+
+### Status and privacy
+
+Input, learning, snippets and statistics are processed locally. No retired Yahoo services or telemetry are used. Software updates use GitHub; currency conversion uses reference rates without sending amounts or input text. The original proprietary model is not redistributed; ranking and conversion may differ. Bopomofo is the primary maintained mode; Cangjie and Simplex receive basic automated checks. Feedback and contributions are welcome through [Issues](https://github.com/Wing/LKK-IME/issues). Do not upload private input or vocabulary.
+
+### License and attribution
+
+BSD-3-Clause, with original copyrights and third-party terms retained. Based on [YahooArchive/KeyKey](https://github.com/YahooArchive/KeyKey) 1.1.2528. See the [porting scope](docs/UPSTREAM.md), [license](LICENSE), [third-party notices](docs/THIRD-PARTY-NOTICES.md) and [license texts](Licenses/). LKK is an independent project, not affiliated with or endorsed by Yahoo.

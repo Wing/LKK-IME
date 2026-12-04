@@ -1,0 +1,50 @@
+# Changelog
+
+Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
+
+## 0.3.5 — Unreleased
+
+- Rework One-Key tool interaction around a focused AppKit panel.
+- Separate Chinese and English documentation; expand release and license information.
+
+## 0.3.4 — 2026-12-04
+
+- Refine One-Key key event handling, Shift switching and tool typography.
+- Expose supported phrase variables and local preview.
+- Known limitation: some web-based inputs may still receive navigation or Return events.
+
+## 0.3.3 — 2026-12-03
+
+- Improve mode switching, preferences navigation, privacy controls, tool prompts and layout.
+- Add mode/appearance indicator and automatic reference-rate refresh.
+
+## 0.3.1 — 2026-12-03
+
+- Use marked text for paired punctuation instead of rewriting committed client text.
+
+## 0.3.0 — 2026-12-03
+
+- Add optional phonetic fallback, smart spacing, paired punctuation, English mode and privacy mode.
+- Add Emoji skin-tone preferences, phrase variables, calculation, unit, temperature, currency and Unicode tools.
+- Add settings migration, theme editing, preview and import/export, monthly typing totals and milestone animation.
+
+## 0.2.0 — 2026-12-02
+
+- Add local Emoji suggestions, search, categories and recents.
+- Expand vocabulary backup, per-app preferences, snippets, symbols, shortcuts, themes and statistics.
+
+## 0.1.7 — 2026-12-02
+
+- Adopt independent LKK branding, angel/devil appearance, and dark-mode presentation.
+- Refine vocabulary migration, candidate options, help, privacy and release packaging.
+- Prepare Developer ID signing and notarization workflow.
+
+## 0.1.1 — 2026-11-26
+
+- Restore software updates using GitHub metadata and verified downloads.
+- Remove retired Yahoo services and legacy network functionality.
+
+## 0.1.0 — 2026-11-26
+
+- Port the original KeyKey architecture to native ARM64.
+- Preserve input modules and replace proprietary vocabulary and conversion data with redistributable sources.

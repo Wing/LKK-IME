@@ -1,4 +1,4 @@
-# Third-party notices
+# 第三方著作權及授權 / Third-party notices
 
 LKK-IME ports the original Yahoo! KeyKey 1.1.2528 macOS architecture; it is not an official Yahoo product.
 
@@ -11,7 +11,25 @@ LKK-IME ports the original Yahoo! KeyKey 1.1.2528 macOS architecture; it is not 
 | Replacement language model | [McBopomofo](https://github.com/openvanilla/McBopomofo), pinned by `Resources/data-sources.json` | MIT plus libtabe BSD attribution |
 | Character and phrase conversion dictionaries | [OpenCC](https://github.com/BYVoid/OpenCC), `ver.1.1.9` (`556ed22496d650bd0b13b6c163be9814637970ae`) | Apache-2.0 |
 | Emoji sequences and Traditional Chinese annotations | [Unicode Emoji 17.0](https://www.unicode.org/Public/17.0.0/emoji/) and [CLDR 48](https://github.com/unicode-org/cldr/tree/release-48), pinned by `Resources/emoji-sources.json` | Unicode-3.0 |
-| SQLite, InputMethodKit, Foundation, AppKit and other macOS frameworks | macOS SDK | System dependencies; not redistributed |
+| SQLite, zlib, InputMethodKit, Foundation, AppKit, CoreText, WebKit and other macOS frameworks | macOS SDK | System dependencies; not redistributed |
+| Apple Color Emoji and system symbols | macOS | System-rendered assets; not redistributed |
+| Frankfurter v2 reference exchange rates | [Frankfurter](https://frankfurter.dev/) | External reference-data service; no service code redistributed |
+
+## License texts / 授權全文
+
+The project license is [BSD-3-Clause](../LICENSE) (Copyright © 2026 LKK contributors; Copyright © 2012 Yahoo! Inc.). Individual components retain their own licensing terms; this license does not replace those terms.
+
+| License text | Covered material |
+| --- | --- |
+| [Yahoo BSD-3-Clause](../Licenses/Yahoo-BSD-3-Clause.txt) | Original KeyKey release |
+| [Upstream MIT and BSD notices](../Licenses/Upstream-MIT-and-BSD.txt) | OpenVanilla and other original components |
+| [Original copying notice](../upstream/COPYING) | Original contributor attribution and per-file notices |
+| [McBopomofo MIT](../Licenses/McBopomofo-MIT.txt) | Replacement language model sources |
+| [libtabe](../Licenses/libtabe-COPYING.txt) | Vocabulary attribution |
+| [OpenCC Apache-2.0](../Licenses/OpenCC-Apache-2.0.txt) | Character and phrase conversion |
+| [Unicode License v3](../Licenses/Unicode-3.0.txt) | Emoji and CLDR data |
+
+LKK 保留上游著作權及各第三方授權全文。上述授權僅適用於相應元件；Apple 系統元件及線上匯率服務並未隨程式重新散布。發行安裝包同時包含授權及來源聲明。原商業資料庫與 Yahoo 商標不包含於 LKK。
 
 The source and binary distribution include the original BSD-3-Clause notice, consolidated source copyright and license notices, McBopomofo MIT, libtabe COPYING, and OpenCC Apache-2.0 in `Licenses/`. The original `upstream/COPYING` and file headers remain authoritative for individual source files.
 

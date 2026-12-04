@@ -45,8 +45,9 @@ mkdir -p "$APP/Contents/Resources/Licenses"
 cp LICENSE "$APP/Contents/Resources/"
 cp docs/THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"
 cp docs/PRIVACY.md "$APP/Contents/Resources/"
+cp CHANGELOG.md docs/RELEASE-NOTES.md docs/USER-GUIDE*.md "$APP/Contents/Resources/"
 cp Licenses/* "$APP/Contents/Resources/Licenses/"
-cp build/emoji-data/Unicode-3.0.txt "$APP/Contents/Resources/Licenses/"
+cmp Licenses/Unicode-3.0.txt build/emoji-data/Unicode-3.0.txt
 cp "$SRC/COPYING" "$APP/Contents/Resources/Licenses/UPSTREAM-COPYING.txt"
 # Do not distribute workspace-specific Dropbox metadata.
 while IFS= read -r -d '' entry; do
