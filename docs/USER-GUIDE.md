@@ -95,8 +95,9 @@ site](https://rate.bot.com.tw/xrt/).
 
 Open One-Key, select a tool with an arrow or number key, enter the expression,
 press Return, and select the result to insert it into the original input field.
-Escape cancels. Version 0.3.5 uses a separate focus panel; cross-application
-focus regression testing remains a release gate.
+Escape cancels. Version 0.3.5 uses a separate focus panel, tested for keyboard
+isolation and result insertion in TextEdit and an offline WebKit editor.
+Feedback from other applications is welcome.
 
 ### Quick phrase variables
 

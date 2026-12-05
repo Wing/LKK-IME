@@ -21,6 +21,11 @@ using namespace OpenVanilla;
     unsigned short _lkkShiftKeyCode;
     NSString *_lkkPairOpen, *_lkkPairClose;
     NSMutableIndexSet *_lkkOwnedKeyDowns;
+    NSPanel *_lkkFocusPanel;
+    id _lkkFocusClient;
+    pid_t _lkkFocusPID;
+    BOOL _lkkFocusClosing, _lkkFocusDeactivated;
+    NSRange _lkkFocusSelection;
 	
     // application-specific fixes
     BOOL _doNotClearContextStateEvenWithForcedCommit;

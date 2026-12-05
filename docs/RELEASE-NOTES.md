@@ -9,7 +9,7 @@ LKK 延續 Yahoo! KeyKey 的經典組字、選字與標點操作，在 Apple Sil
 - 天使／惡魔外觀、候選窗主題、設定及詞庫備份。
 - 本版重整一點通的焦點機制，並整理使用及授權文件。
 
-尚未完成 Developer ID 簽署、公證及乾淨環境驗收，不是正式公開安裝版本。原始商業詞庫未包含，排序可能不同；倉頡與簡易需要社群實際驗證。部分 App 的修飾鍵轉送行為可能不同，一點通須通過跨 App 焦點回歸測試後才能宣稱正式修復。
+一點通已通過原生 TextEdit 與離線 WebKit 編輯器的計算、方向鍵、Enter、取消及焦點恢復測試；其他 App（包括 Teams）仍需實際使用驗證。尚未完成 Developer ID 簽署、公證及乾淨環境驗收，不是正式公開安裝版本。原始商業詞庫未包含，排序可能不同；倉頡與簡易需要社群實際驗證。部分 App 的修飾鍵轉送行為可能不同。
 
 參閱[使用說明](USER-GUIDE-zh-TW.md)及[變更紀錄](../CHANGELOG.md)。
 
@@ -22,6 +22,6 @@ LKK preserves classic KeyKey composition, candidate selection and punctuation on
 - Angel/devil appearance, candidate themes, settings and vocabulary backups.
 - Reworked One-Key focus and expanded user and license documentation.
 
-Developer ID signing, notarization and clean-system acceptance remain pending. This is not a public production installer. The proprietary vocabulary is not included; ranking may differ. Cangjie and Simplex need community testing. Modifier-key delivery varies by application, and One-Key requires cross-application focus regression testing before a formal fix is claimed.
+One-Key passed calculation, arrow/Return isolation, cancellation and focus restoration tests in TextEdit and an offline WebKit editor. Other applications, including Teams, require real-world validation. Developer ID signing, notarization and clean-system acceptance remain pending. This is not a public production installer. The proprietary vocabulary is not included; ranking may differ. Cangjie and Simplex need community testing. Modifier-key delivery varies by application.
 
 See the [user guide](USER-GUIDE.md) and [changelog](../CHANGELOG.md).

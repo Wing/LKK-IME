@@ -25,6 +25,48 @@ static OpenVanillaController* OVCActiveContext = nil;
 static id OVCActiveContextSender = nil;
 static NSStatusItem *LKKModeIndicator = nil;
 static BOOL LKKPersistentEnglish = NO;
+
+@interface OpenVanillaController (LKKFocusedTool)
+- (void)lkkToolPanelEvent:(NSEvent *)event;
+- (void)lkkToolPanelResigned;
+- (void)lkkToolPanelChoose:(NSString *)key;
+@end
+
+// This panel receives only its own window events. No event tap, global
+// monitor, synthesized host key, or keyboard-monitoring permission is used.
+@interface LKKFocusedPanel : NSPanel <NSWindowDelegate> {
+    OpenVanillaController *_toolOwner;
+    NSMutableArray *_keys;
+}
+- (void)setToolOwner:(OpenVanillaController *)owner;
+- (void)renderTitle:(NSString *)title detail:(NSString *)detail input:(NSString *)input rows:(NSArray *)rows keys:(NSArray *)keys highlighted:(NSInteger)highlighted page:(NSString *)page;
+@end
+@implementation LKKFocusedPanel
+- (BOOL)canBecomeKeyWindow { return YES; }
+- (BOOL)canBecomeMainWindow { return NO; }
+- (void)setToolOwner:(OpenVanillaController *)owner { if(_toolOwner!=owner){[_toolOwner release];_toolOwner=[owner retain];} }
+- (void)dealloc { [_toolOwner release];[_keys release]; [super dealloc]; }
+- (void)sendEvent:(NSEvent *)event {
+    if(event.type==NSKeyDown||event.type==NSKeyUp||event.type==NSFlagsChanged){[_toolOwner lkkToolPanelEvent:event];return;}
+    [super sendEvent:event];
+}
+- (void)windowDidResignKey:(NSNotification *)notification { [_toolOwner lkkToolPanelResigned]; }
+- (void)choose:(NSButton *)button { if(button.tag>=0&&(NSUInteger)button.tag<_keys.count)[_toolOwner lkkToolPanelChoose:_keys[button.tag]]; }
+- (void)renderTitle:(NSString *)title detail:(NSString *)detail input:(NSString *)input rows:(NSArray *)rows keys:(NSArray *)keys highlighted:(NSInteger)highlighted page:(NSString *)page {
+    [_keys release];_keys=[keys mutableCopy];
+    CGFloat width=460, inputHeight=input?55:0, detailHeight=detail.length?36:0, height=80+inputHeight+detailHeight+rows.count*32;
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,width,height)] autorelease];
+    [self setContentSize:NSMakeSize(width,height)];
+    NSTextField *heading=[NSTextField labelWithString:title.length?title:@"一點通"];heading.font=[NSFont systemFontOfSize:19 weight:NSFontWeightSemibold];heading.frame=NSMakeRect(16,height-36,width-32,26);[view addSubview:heading];
+    CGFloat y=height-42;
+    if(input){y-=inputHeight;NSTextField *field=[NSTextField labelWithString:input.length?input:@"請輸入內容…"];field.font=[NSFont systemFontOfSize:20 weight:NSFontWeightMedium];field.textColor=input.length?[NSColor labelColor]:[NSColor secondaryLabelColor];field.drawsBackground=YES;field.backgroundColor=[NSColor controlBackgroundColor];field.frame=NSMakeRect(16,y+10,width-32,40);[view addSubview:field];}
+    if(detail.length){y-=detailHeight;NSTextField *hint=[NSTextField wrappingLabelWithString:detail];hint.font=[NSFont systemFontOfSize:13];hint.textColor=[NSColor secondaryLabelColor];hint.frame=NSMakeRect(16,y,width-32,detailHeight);[view addSubview:hint];}
+    for(NSUInteger i=0;i<rows.count;i++){y-=32;NSButton *button=[NSButton buttonWithTitle:[NSString stringWithFormat:@"%@  %@",keys[i],rows[i]] target:self action:@selector(choose:)];button.tag=i;button.alignment=NSTextAlignmentLeft;button.bezelStyle=NSBezelStyleRounded;button.font=[NSFont systemFontOfSize:16];button.frame=NSMakeRect(16,y,width-32,29);if((NSInteger)i==highlighted)button.bezelColor=[NSColor controlAccentColor];[view addSubview:button];}
+    NSTextField *footer=[NSTextField labelWithString:page.length?[NSString stringWithFormat:@"%@ · ↑ ↓ 翻選 · Enter 確認 · Esc 取消",page]:@"Enter 確認 · Esc 取消"];footer.textColor=[NSColor secondaryLabelColor];footer.font=[NSFont systemFontOfSize:12];footer.frame=NSMakeRect(16,10,width-32,24);[view addSubview:footer];
+    self.contentView=view;
+}
+@end
+
 static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     if(!visible){if(LKKModeIndicator){[[NSStatusBar systemStatusBar] removeStatusItem:LKKModeIndicator];[LKKModeIndicator release];LKKModeIndicator=nil;}return;}
     if(!LKKModeIndicator)LKKModeIndicator=[[[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength] retain];
@@ -49,6 +91,8 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 - (void)toggleEnglishAction:(id)sender { if(OVCActiveContextSender){LKKSetFeatureValue(@"ShiftToggle",@YES);[self lkkToggleEnglish:NO sender:OVCActiveContextSender];} }
 - (void)dealloc
 {
+    if(_lkkFocusPanel){[(LKKFocusedPanel*)_lkkFocusPanel setToolOwner:nil];[_lkkFocusPanel orderOut:nil];[_lkkFocusPanel release];}
+    [_lkkFocusClient release];
     if (OVCActiveContext == self)
         [OpenVanillaController setActiveContext:nil sender:nil];
     // delete C++ objects here
@@ -259,6 +303,8 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 
 - (void)activateServer:(id)sender
 {
+    if(_lkkFocusPanel && _lkkFocusClient==sender && !_lkkFocusClosing) { _lkkFocusDeactivated=NO; return; }
+    if(_lkkFocusPanel && !_lkkFocusClosing)[self lkkCloseToolPanel:YES];
 
 	#if (MAC_OS_X_VERSION_MAX_ALLOWED >= MAC_OS_X_VERSION_10_5)
     if ([[sender bundleIdentifier] isEqualToString:@"com.apple.Terminal"]) {
@@ -324,6 +370,10 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 }
 - (void)deactivateServer:(id)sender
 {
+    // The nonactivating panel can become key without changing the originating
+    // frontmost application. Preserve the engine only for this focus transfer.
+    if(_lkkFocusPanel && !_lkkFocusClosing && [[[NSWorkspace sharedWorkspace] frontmostApplication] processIdentifier]==_lkkFocusPID){_lkkFocusDeactivated=YES;return;}
+    if(_lkkFocusPanel && !_lkkFocusClosing)[self lkkCloseToolPanel:YES];
 	// NSLog(@"deactivateServer (client %08x), identifier: %@", sender, [sender bundleIdentifier]);
 	
     [OpenVanillaController setActiveContext:nil sender:nil];
@@ -437,6 +487,48 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         _commitFromOurselves = NO;
     }
     // NSLog(@"commitComposition end");
+}
+- (void)lkkCloseToolPanel:(BOOL)cancel {
+    if(!_lkkFocusPanel)return;
+    [[self retain] autorelease];
+    LKKFocusedPanel *panel=(LKKFocusedPanel*)[_lkkFocusPanel retain];
+    _lkkFocusClosing=YES;[panel setToolOwner:nil];[panel setDelegate:nil];
+    if(cancel){_context->clear();[OpenVanillaLoader sharedLoaderService]->setOneKeyEventOwnership(false);[_composingBuffer setString:@""];[self _resetUI];}
+    if(_lkkFocusDeactivated){_context->deactivate();_lkkFocusDeactivated=NO;[OpenVanillaController setActiveContext:nil sender:nil];}
+    [_lkkFocusPanel release];_lkkFocusPanel=nil;[_lkkFocusClient release];_lkkFocusClient=nil;[panel orderOut:nil];
+    _lkkFocusClosing=NO;[panel autorelease];
+}
+- (BOOL)lkkToolOriginValid {
+    if(!_lkkFocusPanel || !_lkkFocusClient || [[[NSWorkspace sharedWorkspace] frontmostApplication] processIdentifier]!=_lkkFocusPID || ![_lkkFocusPanel isKeyWindow])return NO;
+    @try {if(_lkkFocusSelection.location!=NSNotFound && [_lkkFocusClient respondsToSelector:@selector(selectedRange)]){NSRange now=[_lkkFocusClient selectedRange];if(now.location!=NSNotFound&&!NSEqualRanges(now,_lkkFocusSelection))return NO;}} @catch(NSException *exception){return NO;}
+    return YES;
+}
+- (void)lkkToolPanelResigned { if(_lkkFocusPanel)[self lkkCloseToolPanel:[OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents()]; }
+- (void)lkkToolPanelEvent:(NSEvent *)event {
+    if(!_lkkFocusPanel)return;
+    if(_lkkFocusClosing){if(event.type==NSKeyUp && ![OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents())[self lkkCloseToolPanel:NO];return;}
+    if(![self lkkToolOriginValid]){[self lkkCloseToolPanel:YES];return;}
+    [self handleEvent:event client:_lkkFocusClient];
+    if(![OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents()){if(event.type==NSKeyUp)[self lkkCloseToolPanel:NO];else _lkkFocusClosing=YES;}
+}
+- (void)lkkToolPanelChoose:(NSString *)key {
+    if(![self lkkToolOriginValid]||key.length!=1)return;
+    NSEvent *event=[NSEvent keyEventWithType:NSKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0 windowNumber:0 context:nil characters:key charactersIgnoringModifiers:key isARepeat:NO keyCode:0];[self handleEvent:event client:_lkkFocusClient];
+    if(![OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents())[self lkkCloseToolPanel:NO];
+}
+- (void)lkkRenderToolPanel:(id)sender point:(NSPoint)point combined:(NSString *)combined {
+    PVLoaderService *service=[OpenVanillaLoader sharedLoaderService];if(!service->ownsOneKeyEvents())return;
+    PVVerticalCandidatePanel *candidate=_context->candidateService()->accessVerticalCandidatePanel();
+    NSMutableArray *rows=[NSMutableArray array],*keys=[NSMutableArray array];NSInteger highlighted=-1;NSString *page=@"";
+    if(candidate->isVisible()){size_t start=candidate->currentPage()*candidate->candidatesPerPage();for(size_t i=0;i<candidate->currentPageCandidateCount();i++){[rows addObject:[NSString stringWithUTF8String:candidate->candidateList()->candidateAtIndex(start+i).c_str()]?:@""];[keys addObject:[NSString stringWithUTF8String:candidate->candidateKeyAtIndex(i).receivedString().c_str()]?:@""];}highlighted=candidate->currentHightlightIndex();page=[NSString stringWithFormat:@"%zu / %zu",candidate->currentPage()+1,candidate->pageCount()];}
+    BOOL creating=!_lkkFocusPanel;
+    if(creating){NSRunningApplication *origin=[[NSWorkspace sharedWorkspace] frontmostApplication];_lkkFocusPID=origin.processIdentifier;if(_lkkFocusPID<=0||![[sender bundleIdentifier] isEqual:origin.bundleIdentifier]){_context->clear();service->setOneKeyEventOwnership(false);[self _resetUI];return;}_lkkFocusClient=[sender retain];_lkkFocusSelection=[sender respondsToSelector:@selector(selectedRange)]?[sender selectedRange]:NSMakeRange(NSNotFound,0);
+        LKKFocusedPanel *panel=[[LKKFocusedPanel alloc] initWithContentRect:NSMakeRect(0,0,460,180) styleMask:NSWindowStyleMaskTitled|NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];_lkkFocusPanel=panel;[panel setToolOwner:self];panel.delegate=panel;panel.title=@"LKK · 一點通";panel.floatingPanel=YES;panel.becomesKeyOnlyIfNeeded=NO;panel.hidesOnDeactivate=NO;
+    }
+    NSString *title=[NSString stringWithUTF8String:service->prompt().c_str()];NSString *detail=[NSString stringWithUTF8String:service->promptDescription().c_str()];
+    [(LKKFocusedPanel*)_lkkFocusPanel renderTitle:title detail:detail input:title.length?combined:nil rows:rows keys:keys highlighted:highlighted page:page];
+    [[[NSApp delegate] verticalCandidateController] hide];[[[NSApp delegate] horizontalCandidateController] hide];[[[NSApp delegate] searchController] hide];
+    if(creating){NSScreen *screen=[NSScreen mainScreen];for(NSScreen *s in [NSScreen screens])if(NSPointInRect(point,s.frame)){screen=s;break;}NSRect visible=screen.visibleFrame,frame=_lkkFocusPanel.frame;point.x=MAX(NSMinX(visible),MIN(point.x,NSMaxX(visible)-frame.size.width));point.y=MAX(NSMinY(visible),MIN(point.y-frame.size.height,NSMaxY(visible)-frame.size.height));[_lkkFocusPanel setFrameOrigin:point];[_lkkFocusPanel makeKeyAndOrderFront:nil];if(![_lkkFocusPanel isKeyWindow])[self lkkCloseToolPanel:YES];}
 }
 - (BOOL)handleEvent:(NSEvent*)event client:(id)sender
 {
@@ -692,11 +784,23 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         // obtain the cursor position; note the cursor index can't be composing buffer's length
         // this part needs to be very careful, outbound index causes crash		
 
-        NSRect lineHeightRect;
-		NSPoint cursorPosition;
-		float fontHeight;
+        NSRect lineHeightRect=NSZeroRect;
+		NSPoint cursorPosition=NSZeroPoint;
+		float fontHeight=16;
+        BOOL focusedTool=oneKeyOwned || loaderService->ownsOneKeyEvents();
 
-        if (promptText.size()) {
+        if(focusedTool){
+            // Never update the host marked-text selection or display the legacy
+            // search/candidate windows during a focused tool session. Either
+            // can cause the host to reclaim keyboard focus on result display.
+            if(!_lkkFocusPanel && loaderService->ownsOneKeyEvents()){
+                [sender attributesForCharacterIndex:0 lineHeightRectangle:&lineHeightRect];
+                cursorPosition=lineHeightRect.origin;
+            }
+            _context->composingText()->finishUpdate();
+            _context->readingText()->finishUpdate();
+        }
+        else if (promptText.size()) {
 			NSDictionary *attribute = [sender attributesForCharacterIndex:0 lineHeightRectangle:&lineHeightRect];
 			cursorPosition = lineHeightRect.origin;
 //			cursorPosition = [self _fixCursorPosition:cursorPosition];			
@@ -749,7 +853,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         PVOneDimensionalCandidatePanel* oneDimensionalPanel = verticalPanel;
         OVCandidatePanel* lastUsedPanel = _context->candidateService()->lastUsedPanel();
 
-        if (lastUsedPanel == horizontalPanel || lastUsedPanel == verticalPanel) {
+        if (!focusedTool && (lastUsedPanel == horizontalPanel || lastUsedPanel == verticalPanel)) {
             if (lastUsedPanel == verticalPanel) {
                 oneDimensionalPanel = verticalPanel;
         		[[appDelegate verticalCandidateController] setFontHeight:fontHeight];
@@ -765,12 +869,12 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         }
 
         PVPlainTextCandidatePanel* plainTextPanel = _context->candidateService()->accessPlainTextCandidatePanel();        
-        if (lastUsedPanel == plainTextPanel) {
+        if (!focusedTool && lastUsedPanel == plainTextPanel) {
             [[appDelegate plainTextCandidateController] updateContent:plainTextPanel atPoint:cursorPosition];
             plainTextPanel->finishUpdate();
         }
 		
-		if((!oneDimensionalPanel->isVisible() && !plainTextPanel->isVisible()) && _context->composingText()->toolTipText().size()) {
+		if(!focusedTool && (!oneDimensionalPanel->isVisible() && !plainTextPanel->isVisible()) && _context->composingText()->toolTipText().size()) {
 			[[appDelegate tooltipController] showToolTip:[NSString stringWithUTF8String:_context->composingText()->toolTipText().c_str()] atPoint: cursorPosition ];
 			_context->composingText()->clearToolTip();
 		}
@@ -828,7 +932,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 		loaderService->setLog(savedLog);
 
         if (!isHandled) { if(_lkkPairOpen){[self commitComposition:sender];[self _resetUI];} _lkkLastKind=0; _lkkLastEnd=NSNotFound; }
-        if(oneKeyOwned || loaderService->ownsOneKeyEvents()){[_lkkOwnedKeyDowns addIndex:[event keyCode]];return YES;}
+        if(oneKeyOwned || loaderService->ownsOneKeyEvents()){[_lkkOwnedKeyDowns addIndex:[event keyCode]];if(loaderService->ownsOneKeyEvents())[self lkkRenderToolPanel:sender point:cursorPosition combined:[NSString stringWithUTF8String:combinedBuffer.composedText().c_str()]];return YES;}
         return isHandled;    
     }    
     

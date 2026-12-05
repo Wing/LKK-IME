@@ -4,7 +4,7 @@ Development history based on committed application metadata. Intermediate local 
 
 ## 0.3.5 — Unreleased
 
-- Rework One-Key tool interaction around a focused AppKit panel.
+- Rework One-Key tool interaction around a focused AppKit panel, without global keyboard monitoring. Native and offline WebKit editor regression tests verify result insertion and isolation of arrow and Return events.
 - Separate Chinese and English documentation; expand release and license information.
 
 ## 0.3.4 — 2026-12-04
