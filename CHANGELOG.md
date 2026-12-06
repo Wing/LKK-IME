@@ -2,7 +2,13 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
-## 0.3.6 — Unreleased
+## 0.3.7 — Unreleased
+
+- Correct AppKit Backspace mapping for One-Key and support local Shift switching between Chinese and literal English in Emoji search.
+- Release focused-tool keyboard ownership after completion, cancellation or missing key-up; reset temporary key state. Escape cancels the full tool even with pending Chinese composition.
+- Replace the duplicate wing and bracket text with a compact, system-adaptive rounded mode badge. Preserve the native input-source icon.
+
+## 0.3.6 — 2026-12-06
 
 - Prevent stale IMK contexts and legacy candidate views from competing with One-Key's focused panel.
 - Keep the separate menu-bar mode indicator visible while LKK is selected and label both Chinese and English modes.

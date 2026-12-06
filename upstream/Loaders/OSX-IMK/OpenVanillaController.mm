@@ -83,11 +83,18 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     if(visible)LKKDisplayedEnglish=english;
     if(!visible){if(LKKModeIndicator){[[NSStatusBar systemStatusBar] removeStatusItem:LKKModeIndicator];[LKKModeIndicator release];LKKModeIndicator=nil;}return;}
     if(!LKKModeIndicator)LKKModeIndicator=[[[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength] retain];
-    NSImage *brand=LKKBrandImage();
-    if(brand){[brand setSize:NSMakeSize(17,17)]; LKKModeIndicator.button.image=brand;}
-    LKKModeIndicator.button.imagePosition=NSImageLeft;
-    LKKModeIndicator.button.title=english?@" [A]":@" [中]";
-    LKKModeIndicator.button.font=[NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightSemibold];
+    // The system already shows the LKK wing. Draw only a compact, adaptive
+    // rounded mode badge, with no duplicate brand or square-bracket text.
+    NSImage *badge=[NSImage imageWithSize:NSMakeSize(22,17) flipped:NO drawingHandler:^BOOL(NSRect frame){
+        [[NSColor blackColor] setStroke];
+        NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(frame,0.9,1.0) xRadius:4 yRadius:4];outline.lineWidth=1.05;[outline stroke];
+        NSString *glyph=english?@"A":@"中";
+        NSDictionary *attrs=@{NSFontAttributeName:[NSFont systemFontOfSize:12 weight:NSFontWeightSemibold],NSForegroundColorAttributeName:[NSColor blackColor]};
+        NSSize size=[glyph sizeWithAttributes:attrs];[glyph drawAtPoint:NSMakePoint((frame.size.width-size.width)/2,(frame.size.height-size.height)/2) withAttributes:attrs];return YES;
+    }];[badge setTemplate:YES];
+    LKKModeIndicator.button.image=badge;
+    LKKModeIndicator.button.imagePosition=NSImageOnly;
+    LKKModeIndicator.button.title=@"";
     LKKModeIndicator.visible=YES;
     LKKModeIndicator.button.toolTip=english?@"LKK · 英文模式":@"LKK · 中文模式";
     NSMenu *menu=[[[NSMenu alloc] initWithTitle:@"LKK"] autorelease];
@@ -520,7 +527,12 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     if(_lkkFocusDeactivated){_context->deactivate();_lkkFocusDeactivated=NO;[OpenVanillaController setActiveContext:nil sender:nil];}
     [_lkkFocusPanel release];_lkkFocusPanel=nil;[_lkkFocusClient release];_lkkFocusClient=nil;[panel orderOut:nil];
     if(LKKToolOwner==self)LKKToolOwner=nil;
+    _lkkToolShiftHeld=NO;_lkkToolShiftAlone=NO;_lkkShiftHeld=NO;_lkkShiftAlone=NO;
+    [_lkkOwnedKeyDowns removeAllIndexes];
     _lkkFocusClosing=NO;[panel autorelease];
+}
+- (void)lkkFinishToolClose:(NSPanel *)panel {
+    if(_lkkFocusPanel==panel && _lkkFocusClosing)[self lkkCloseToolPanel:NO];
 }
 - (BOOL)lkkToolOriginValid {
     return LKKToolOwner==self && _lkkFocusPanel && _lkkFocusClient && [[[NSWorkspace sharedWorkspace] frontmostApplication] processIdentifier]==_lkkFocusPID && [_lkkFocusPanel isKeyWindow];
@@ -530,8 +542,19 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     if(!_lkkFocusPanel)return;
     if(_lkkFocusClosing){if(event.type==NSKeyUp && ![OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents())[self lkkCloseToolPanel:NO];return;}
     if(![self lkkToolOriginValid]){[self lkkCloseToolPanel:YES];return;}
+    // Esc cancels the entire utility, even while an IME reading/composition
+    // is pending. Do not let the ordinary composition engine reinterpret it.
+    // Retain focus through the matching release (with a bounded fallback).
+    if(event.type==NSKeyDown && event.keyCode==53){
+        _context->clear();[OpenVanillaLoader sharedLoaderService]->setOneKeyEventOwnership(false);
+        [_composingBuffer setString:@""];[self _resetUI];
+        _lkkFocusClosing=YES;[self performSelector:@selector(lkkFinishToolClose:) withObject:_lkkFocusPanel afterDelay:0.18];return;
+    }
     [self handleEvent:event client:_lkkFocusClient];
-    if(![OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents()){if(event.type==NSKeyUp)[self lkkCloseToolPanel:NO];else _lkkFocusClosing=YES;}
+    if(_lkkFocusPanel && ![OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents()){
+        if(event.type==NSKeyUp)[self lkkCloseToolPanel:NO];
+        else {_lkkFocusClosing=YES;[self performSelector:@selector(lkkFinishToolClose:) withObject:_lkkFocusPanel afterDelay:0.18];}
+    }
 }
 - (void)lkkToolPanelChoose:(NSString *)key {
     if(![self lkkToolOriginValid]||key.length!=1)return;
@@ -549,12 +572,16 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         LKKToolOwner=self;
     }
     NSString *title=[NSString stringWithUTF8String:service->prompt().c_str()];NSString *detail=[NSString stringWithUTF8String:service->promptDescription().c_str()];
+    if(service->oneKeyTextQuery())title=[title stringByAppendingString:service->oneKeyLatin()?@"  ·  A":@"  ·  中"];
     [(LKKFocusedPanel*)_lkkFocusPanel renderTitle:title detail:detail input:title.length?combined:nil rows:rows keys:keys highlighted:highlighted page:page];
     [[[NSApp delegate] verticalCandidateController] hide];[[[NSApp delegate] horizontalCandidateController] hide];[[[NSApp delegate] searchController] hide];
     if(creating){NSScreen *screen=[NSScreen mainScreen];for(NSScreen *s in [NSScreen screens])if(NSPointInRect(point,s.frame)){screen=s;break;}NSRect visible=screen.visibleFrame,frame=_lkkFocusPanel.frame;point.x=MAX(NSMinX(visible),MIN(point.x,NSMaxX(visible)-frame.size.width));point.y=MAX(NSMinY(visible),MIN(point.y-frame.size.height,NSMaxY(visible)-frame.size.height));[_lkkFocusPanel setFrameOrigin:point];[_lkkFocusPanel makeKeyAndOrderFront:nil];if(![_lkkFocusPanel isKeyWindow])[self lkkCloseToolPanel:YES];}
 }
 - (BOOL)handleEvent:(NSEvent*)event client:(id)sender
 {
+    // A stale session must never swallow ordinary typing after focus returns.
+    if(LKKToolOwner && [LKKToolOwner->_lkkFocusPanel isVisible] && ![LKKToolOwner->_lkkFocusPanel isKeyWindow])
+        [LKKToolOwner lkkCloseToolPanel:[OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents()];
     if(LKKToolOwner && LKKToolOwner!=self)return NO;
     if(LKKToolOwner==self && sender!=_lkkFocusClient)return YES;
 	// update loader service
@@ -562,6 +589,21 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     BOOL oneKeyOwned=loaderService->ownsOneKeyEvents();
     BOOL keyboardEvent=[event type]==NSKeyDown || [event type]==NSKeyUp || [event type]==NSFlagsChanged;
     BOOL physicalShift=keyboardEvent && ([event keyCode]==56 || [event keyCode]==60);
+    if(oneKeyOwned && loaderService->oneKeyTextQuery() && physicalShift){
+        if(event.type==NSFlagsChanged || event.type==NSKeyDown || event.type==NSKeyUp){
+            BOOL pressed=event.type==NSKeyDown || (event.type==NSFlagsChanged && (event.modifierFlags&NSEventModifierFlagShift));
+            if(pressed && !_lkkToolShiftHeld){_lkkToolShiftHeld=YES;_lkkToolShiftAlone=YES;}
+            else if(!pressed && _lkkToolShiftHeld){
+                BOOL toggle=_lkkToolShiftAlone;_lkkToolShiftHeld=NO;_lkkToolShiftAlone=NO;
+                if(toggle && _context->readingText()->isEmpty() && _context->composingText()->isEmpty()){
+                    loaderService->setOneKeyLatin(!loaderService->oneKeyLatin());
+                    [self lkkRenderToolPanel:sender point:NSZeroPoint combined:[NSString stringWithUTF8String:loaderService->log().c_str()]];
+                }
+            }
+            return YES;
+        }
+    }
+    if(oneKeyOwned && event.type==NSKeyDown)_lkkToolShiftAlone=NO;
     if([event type]==NSKeyUp){
         BOOL wasOwned=[_lkkOwnedKeyDowns containsIndex:[event keyCode]];
         [_lkkOwnedKeyDowns removeIndex:[event keyCode]];
@@ -700,7 +742,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 				}
 			}
 			
-            UniChar remappedNSEventCode = unicharCode;
+            UniChar remappedNSEventCode = virtualKeyCode==51 ? (UniChar)OVKeyCode::Backspace : unicharCode;
             
             // remap; fix 10.6 "bug"
             switch(unicharCode) {

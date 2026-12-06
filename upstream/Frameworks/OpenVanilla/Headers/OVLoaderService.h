@@ -90,9 +90,14 @@ namespace OpenVanilla {
 
     class OVLoaderService : public OVBase {
         bool m_lkkOwnsOneKeyEvents = false;
+        bool m_lkkOneKeyTextQuery = false, m_lkkOneKeyLatin = false;
     public:
-        void setOneKeyEventOwnership(bool owns) { m_lkkOwnsOneKeyEvents = owns; }
+        void setOneKeyEventOwnership(bool owns) { m_lkkOwnsOneKeyEvents = owns; if(!owns){m_lkkOneKeyTextQuery=false;m_lkkOneKeyLatin=false;} }
         bool ownsOneKeyEvents() const { return m_lkkOwnsOneKeyEvents; }
+        void setOneKeyTextQuery(bool enabled) { m_lkkOneKeyTextQuery=enabled; m_lkkOneKeyLatin=false; }
+        bool oneKeyTextQuery() const { return m_lkkOneKeyTextQuery; }
+        bool oneKeyLatin() const { return m_lkkOneKeyLatin; }
+        void setOneKeyLatin(bool enabled) { if(m_lkkOneKeyTextQuery)m_lkkOneKeyLatin=enabled; }
         virtual void beep() = 0;
         virtual void notify(const string& message) = 0;
         virtual void HTMLNotify(const string& content) = 0;

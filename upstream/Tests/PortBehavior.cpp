@@ -19,7 +19,7 @@ public:
             return new std::vector<std::string>{"💜"};
         if (name == "LKKEmojiSelected:💜") selected = true;
         if (name == "LKKEmojiGroups") return new std::vector<std::string>{"Smileys & Emotion\t表情"};
-        if (name == "LKKEmojiGroup:Smileys & Emotion" || name == "LKKEmojiSearch:你好")
+        if (name == "LKKEmojiGroup:Smileys & Emotion" || name == "LKKEmojiSearch:你好" || name == "LKKEmojiSearch:heart")
             return new std::vector<std::string>{"💜\t紫色愛心"};
         if (name == "LKKLocalTool:Calculator:128*1.05") return new std::vector<std::string>{"134.4"};
         if (name == "OneKeyDataCopy") {
@@ -251,11 +251,19 @@ int main(int argc, char** argv) {
         require(browse->isInControl() && press(*context,'1'),"Emoji search results unavailable");
         require(context->composingText()->composedCommittedText()=="💜","Emoji search commit mismatch");
         context->composingText()->finishCommit(); context->clear();
+        require(press(*context,'`') && press(*context,'2') && service.oneKeyTextQuery(),"Emoji bilingual prompt failed");
+        service.setOneKeyLatin(true);
+        for(char key:std::string("hearz"))require(press(*context,key),"Latin Emoji query key failed");
+        require(press(*context,OVKeyCode::Backspace) && press(*context,'t'),"Latin Emoji backspace failed");
+        require(press(*context,OVKeyCode::Return) && browse->isInControl() && press(*context,'1'),"Latin Emoji search result unavailable");
+        require(context->composingText()->composedCommittedText()=="💜" && !service.ownsOneKeyEvents() && !service.oneKeyLatin(),"Latin Emoji query failed to commit or reset");
+        context->composingText()->finishCommit(); context->clear();
         require(press(*context,'`') && press(*context,'3'),"One-Key Calculator entry failed");
         require(service.ownsOneKeyEvents(),"Tool prompt must own keyboard events");
         require(press(*context,OVKeyCode::Up) && press(*context,OVKeyCode::Down) && press(*context,OVKeyCode::Left) && press(*context,OVKeyCode::Right),"Tool navigation must not escape to client");
         require(press(*context,'x',OVKeyMask::Ctrl),"Tool modified key must not escape");
-        for(char key:std::string("128*1.05"))require(press(*context,key,key=='*'?OVKeyMask::Shift:0),"Calculator key failed");
+        for(char key:std::string("128*1.04"))require(press(*context,key,key=='*'?OVKeyMask::Shift:0),"Calculator key failed");
+        require(press(*context,OVKeyCode::Backspace) && press(*context,'5'),"Calculator backspace failed");
         require(press(*context,OVKeyCode::Return) && browse->isInControl() && service.ownsOneKeyEvents() && press(*context,'1'),"Calculator result panel failed");
         require(context->composingText()->composedCommittedText()=="134.4","One-Key Calculator commit mismatch");
         require(!service.ownsOneKeyEvents(),"Event ownership must end after committing result");

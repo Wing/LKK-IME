@@ -352,7 +352,7 @@ bool YKAFOneKeyContext::handleKey(OVKey* key, OVTextBuffer* readingText, OVTextB
         return true;
 	}
 
-	if (m_invokingFeature->isKeyTrue("RecordsKeyStrokeOnly")) {
+	if (m_invokingFeature->isKeyTrue("RecordsKeyStrokeOnly") || loaderService->oneKeyLatin()) {
 		if (key->isCtrlPressed() || key->isCommandPressed() || key->isOptPressed()) { loaderService->beep(); return true; }
 		if (key->keyCode()<32 || key->keyCode()>126 || m_loggingText.size()>=256) { loaderService->beep(); return true; }
 		if (key->isDirectTextKey() || key->isCapsLockOn())  {
@@ -429,6 +429,7 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
 
     m_loggingUserInput = true;
     loaderService->setOneKeyEventOwnership(true);
+    loaderService->setOneKeyTextQuery(m_invokingFeature->stringValueForKey("Action")=="EmojiSearch");
     if(m_invokingFeature->stringValueForKey("Action")=="Currency") loaderService->loaderSpecificDataObjectForName("LKKCurrencyRefresh");
     string lstr;
     

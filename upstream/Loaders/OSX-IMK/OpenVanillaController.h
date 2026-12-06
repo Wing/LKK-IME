@@ -25,6 +25,7 @@ using namespace OpenVanilla;
     id _lkkFocusClient;
     pid_t _lkkFocusPID;
     BOOL _lkkFocusClosing, _lkkFocusDeactivated;
+    BOOL _lkkToolShiftHeld, _lkkToolShiftAlone;
     NSRange _lkkFocusSelection;
 	
     // application-specific fixes

@@ -95,9 +95,7 @@ site](https://rate.bot.com.tw/xrt/).
 
 Open One-Key, select a tool with an arrow or number key, enter the expression,
 press Return, and select the result to insert it into the original input field.
-Escape cancels. Version 0.3.5 uses a separate focus panel, tested for keyboard
-isolation and result insertion in TextEdit and an offline WebKit editor.
-Feedback from other applications is welcome.
+Escape cancels the entire tool. In Emoji search, tap Shift to switch between Chinese composition and literal English after completing the current composition; Backspace edits the query. Version 0.3.7 uses a focused panel, tested for arrow, Return and Backspace isolation and result insertion in TextEdit and an offline WebKit editor. Some hosts may still receive modifier-state notifications. Feedback from other applications is welcome.
 
 ### Quick phrase variables
 
@@ -122,7 +120,7 @@ Tap and release Shift to toggle LKK's internal English mode when enabled;
 if an app does not forward modifier events, use LKK's menu or the system's
 own input-source toggle. No global keyboard monitor is required. Caps
 Lock remains managed by macOS. LKK's separate status item follows the selected
-wing appearance and displays `[中]` or `[A]` while LKK is selected; the system input-source icon is separate and static.
+mode and displays a compact rounded `中` or `A` badge while LKK is selected; the separate system input-source wing is not duplicated.
 If macOS places the status item in the hidden menu-bar section, expand it and Command-drag the LKK item into the visible area.
 Opening Currency Conversion refreshes the fixed TWD reference table if the
 cache is older than two hours. The request contains no input or amount.
