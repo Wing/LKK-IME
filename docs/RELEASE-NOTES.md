@@ -1,26 +1,26 @@
 # 發布說明 / Release notes
 
-## 繁體中文 — 0.3.5 開發版
+## 繁體中文 — 0.3.6 開發版
 
 LKK 延續 Yahoo! KeyKey 的經典組字、選字與標點操作，在 Apple Silicon 上提供原生輸入法及選用的現代功能。
 
 - 好打注音、傳統注音、倉頡與簡易；本機詞庫與學習。
 - 智慧輸入、Emoji、快速短語、一點通工具、隱私模式。
 - 天使／惡魔外觀、候選窗主題、設定及詞庫備份。
-- 本版重整一點通的焦點機制，並整理使用及授權文件。
+- 本版針對一點通舊候選視窗競爭及輸入上下文切換修正，並強化選單列的 `[中]`、`[A]` 狀態提示。
 
 一點通已通過原生 TextEdit 與離線 WebKit 編輯器的計算、方向鍵、Enter、取消及焦點恢復測試；其他 App（包括 Teams）仍需實際使用驗證。尚未完成 Developer ID 簽署、公證及乾淨環境驗收，不是正式公開安裝版本。原始商業詞庫未包含，排序可能不同；倉頡與簡易需要社群實際驗證。部分 App 的修飾鍵轉送行為可能不同。
 
 參閱[使用說明](USER-GUIDE-zh-TW.md)及[變更紀錄](../CHANGELOG.md)。
 
-## English — 0.3.5 development build
+## English — 0.3.6 development build
 
 LKK preserves classic KeyKey composition, candidate selection and punctuation on Apple Silicon, with optional modern input features.
 
 - Smart Mandarin, Traditional Mandarin, Cangjie and Simplex; local vocabulary and learning.
 - Smart input, Emoji, snippets, One-Key tools and privacy mode.
 - Angel/devil appearance, candidate themes, settings and vocabulary backups.
-- Reworked One-Key focus and expanded user and license documentation.
+- Isolate One-Key from legacy candidate windows and stale input contexts; improve the `[中]` and `[A]` menu-bar status indicator.
 
 One-Key passed calculation, arrow/Return isolation, cancellation and focus restoration tests in TextEdit and an offline WebKit editor. Other applications, including Teams, require real-world validation. Developer ID signing, notarization and clean-system acceptance remain pending. This is not a public production installer. The proprietary vocabulary is not included; ranking may differ. Cangjie and Simplex need community testing. Modifier-key delivery varies by application.
 

@@ -122,7 +122,8 @@ Tap and release Shift to toggle LKK's internal English mode when enabled;
 if an app does not forward modifier events, use LKK's menu or the system's
 own input-source toggle. No global keyboard monitor is required. Caps
 Lock remains managed by macOS. LKK's separate status item follows the selected
-wing appearance and adds A for English; the system input-source icon is static.
+wing appearance and displays `[中]` or `[A]` while LKK is selected; the system input-source icon is separate and static.
+If macOS places the status item in the hidden menu-bar section, expand it and Command-drag the LKK item into the visible area.
 Opening Currency Conversion refreshes the fixed TWD reference table if the
 cache is older than two hours. The request contains no input or amount.
 

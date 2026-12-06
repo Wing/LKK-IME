@@ -36,6 +36,7 @@ using namespace OpenVanilla;
 + (void)sendComposedStringToCurrentlyActiveContext:(NSString*)text;
 + (void)handleLocalKeyString:(NSString*)key;
 + (void)refreshModeIndicator;
++ (BOOL)hasFocusedTool;
 - (void)sendComposedStringToClient:(NSString*)text sender:(id)sender;
 
 - (void)_resetUI;

@@ -126,6 +126,7 @@
 - (void)updateDisplay:(PVVerticalCandidatePanel*)panel
               atPoint:(NSPoint)position
 {
+    if ([OpenVanillaController hasFocusedTool]) { [self hide]; return; }
     // hide if it's invisible--before update
     if (!panel->isVisible()) {
         [[self window] orderOut:self];
@@ -304,6 +305,7 @@
 
 - (IBAction)updateSelectedCandidate:(id)sender
 {
+    if ([OpenVanillaController hasFocusedTool] || !_panel) return;
 	int selectedItem = [_tableView selectedRow];
 	_panel->setHighlightIndex((size_t)selectedItem);
 	NSPoint p = [[self window] frame].origin;

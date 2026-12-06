@@ -2,7 +2,12 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
-## 0.3.5 — Unreleased
+## 0.3.6 — Unreleased
+
+- Prevent stale IMK contexts and legacy candidate views from competing with One-Key's focused panel.
+- Keep the separate menu-bar mode indicator visible while LKK is selected and label both Chinese and English modes.
+
+## 0.3.5 — 2026-12-05
 
 - Rework One-Key tool interaction around a focused AppKit panel, without global keyboard monitoring. Native and offline WebKit editor regression tests verify result insertion and isolation of arrow and Return events.
 - Separate Chinese and English documentation; expand release and license information.

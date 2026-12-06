@@ -82,6 +82,7 @@
 - (void)updateDisplay:(PVHorizontalCandidatePanel*)panel
               atPoint:(NSPoint)position
 {
+    if ([OpenVanillaController hasFocusedTool]) { [self hide]; return; }
     // hide if it's invisible--before update
     if (!panel->isVisible()) {
         [[self window] orderOut:self];

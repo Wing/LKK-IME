@@ -8,6 +8,7 @@
 #import "OpenVanillaController.h"
 #import "LKKUpdateManifest.h"
 #import "LKKBrandAppearance.h"
+#import <Carbon/Carbon.h>
 
 #if (MAC_OS_X_VERSION_MAX_ALLOWED < MAC_OS_X_VERSION_10_5)
 #import <zlib.h>
@@ -24,6 +25,7 @@ extern "C" {
 
 - (void)dealloc
 {
+    [[NSDistributedNotificationCenter defaultCenter] removeObserver:self name:(NSString *)kTISNotifySelectedKeyboardInputSourceChanged object:nil];
     if (_brandObserving) LKKStopObservingBrand(self);
 	[_verticalCandidateController release];
 	[_horizontalCandidateController release];
@@ -490,11 +492,17 @@ extern "C" {
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification
 {
+    [[NSDistributedNotificationCenter defaultCenter] addObserver:self selector:@selector(refreshInputSourceMode:) name:(NSString *)kTISNotifySelectedKeyboardInputSourceChanged object:nil];
 	[[NSAppleEventManager sharedAppleEventManager] setEventHandler:self andSelector:@selector(handleIncomingURL:withReplyEvent:) forEventClass:kInternetEventClass andEventID:kAEGetURL];
     LKKObserveBrand(self, @selector(refreshBrandAppearance:));
     _brandObserving = YES;
     [self refreshBrandAppearance:nil];
     if (LKKCheckOnLaunchEnabled()) LKKFetchUpdateManifest(nil);
+}
+
+- (void)refreshInputSourceMode:(NSNotification *)notification
+{
+    [OpenVanillaController refreshModeIndicator];
 }
 
 @end
