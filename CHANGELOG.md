@@ -2,7 +2,12 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
-## 0.3.7 — Unreleased
+## 0.3.8 — Unreleased
+
+- Use the focused One-Key selector for symbol categories and individual symbols, including keyboard and mouse selection.
+- Open the quick phrase editor when the list is empty; retain selection and variable expansion when phrases exist.
+
+## 0.3.7 — 2026-12-06
 
 - Correct AppKit Backspace mapping for One-Key and support local Shift switching between Chinese and literal English in Emoji search.
 - Release focused-tool keyboard ownership after completion, cancellation or missing key-up; reset temporary key state. Escape cancels the full tool even with pending Chinese composition.

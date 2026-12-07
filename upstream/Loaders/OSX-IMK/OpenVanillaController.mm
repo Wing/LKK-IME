@@ -173,6 +173,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 // Do not post synthetic keyboard events to other applications.
 + (void)handleLocalKeyString:(NSString *)key
 {
+    if(LKKToolOwner){[LKKToolOwner lkkToolPanelChoose:key];return;}
     if (!OVCActiveContext || !OVCActiveContextSender || [key length] != 1) return;
     unichar c = [key characterAtIndex:0];
     if (c < 32 || c > 126) return;
@@ -989,8 +990,12 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 			string key = loaderService->loaderFeatureKey();
 			string value = loaderService->loaderFeatureValue();
 			
-			if (key == "LKKOpenSymbols") {
-                [[appDelegate symbolController] show:self];
+            if (key == "LKKEditQuickPhrases") {
+                // Open only our own installed Preferences app with a fixed,
+                // content-free route. No user snippet or input goes into it.
+                NSURL *application=[NSURL fileURLWithPath:[[[NSBundle mainBundle] sharedSupportPath] stringByAppendingPathComponent:@"Preferences.app"]];
+                NSURL *route=[NSURL URLWithString:@"lkk-preferences://quick-phrases"];
+                [[NSWorkspace sharedWorkspace] openURLs:@[route] withApplicationAtURL:application configuration:[NSWorkspaceOpenConfiguration configuration] completionHandler:nil];
             }
 		}
 		
@@ -1099,12 +1104,14 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 }
 - (void)symbolAction:(id)sender
 {
-	if ([[[[NSApp delegate] symbolController] window] isVisible]) {
-		[[[NSApp delegate] symbolController] hide:self];
-	}
-	else {
-		[[[NSApp delegate] symbolController] show:self];
-	}
+    if(!OVCActiveContext || !OVCActiveContextSender)return;
+    if(LKKToolOwner){[LKKToolOwner lkkCloseToolPanel:YES];return;}
+    OpenVanillaController *active=[[OVCActiveContext retain] autorelease];
+    BOOL english=active->_lkkEnglish;
+    active->_lkkEnglish=NO;
+    [self onekeyAction:sender];
+    active->_lkkEnglish=english;
+    if(LKKToolOwner)[OpenVanillaController handleLocalKeyString:@"1"];
 }
 - (void)helpAction:(id)sender
 {

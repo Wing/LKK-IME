@@ -95,7 +95,7 @@ site](https://rate.bot.com.tw/xrt/).
 
 Open One-Key, select a tool with an arrow or number key, enter the expression,
 press Return, and select the result to insert it into the original input field.
-Escape cancels the entire tool. In Emoji search, tap Shift to switch between Chinese composition and literal English after completing the current composition; Backspace edits the query. Version 0.3.7 uses a focused panel, tested for arrow, Return and Backspace isolation and result insertion in TextEdit and an offline WebKit editor. Some hosts may still receive modifier-state notifications. Feedback from other applications is welcome.
+Escape cancels the entire tool. Symbols uses a focused category and symbol selector; choose with arrow keys, numbers or the mouse. Quick Phrases opens its editor when empty, otherwise displays the configured phrases. In Emoji search, tap Shift to switch between Chinese composition and literal English after completing the current composition; Backspace edits the query. The focused panel has been tested for arrow, Return and Backspace isolation and result insertion in TextEdit and an offline WebKit editor. Some hosts may still receive modifier-state notifications. Feedback from other applications is welcome.
 
 ### Quick phrase variables
 

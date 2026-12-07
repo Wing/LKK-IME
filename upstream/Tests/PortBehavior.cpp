@@ -14,6 +14,7 @@ using namespace OpenVanilla;
 class TestEmojiHook : public PVLoaderHookedServiceDelegate {
 public:
     bool selected = false;
+    bool configuredPhrases = false;
     void* loaderSpecificDataObjectForName(const std::string& name) override {
         if (name == "LKKEmojiCandidates:你好")
             return new std::vector<std::string>{"💜"};
@@ -22,10 +23,13 @@ public:
         if (name == "LKKEmojiGroup:Smileys & Emotion" || name == "LKKEmojiSearch:你好" || name == "LKKEmojiSearch:heart")
             return new std::vector<std::string>{"💜\t紫色愛心"};
         if (name == "LKKLocalTool:Calculator:128*1.05") return new std::vector<std::string>{"134.4"};
+        if (name == "LKKSymbolGroups") return new std::vector<std::string>{"0\t標點符號"};
+        if (name == "LKKSymbolGroup:0") return new std::vector<std::string>{"，","。","、"};
+        if (name == "LKKQuickPhrases") return configuredPhrases ? new std::vector<std::string>{"測試短語"} : new std::vector<std::string>;
         if (name == "OneKeyDataCopy") {
             auto* data = new PVPlistValue(PVPlistValue::Dictionary);
             PVPlistValue features(PVPlistValue::Array);
-            for (const auto& action : {"EmojiBrowse","EmojiSearch","Calculator"}) {
+            for (const auto& action : {"EmojiBrowse","EmojiSearch","Calculator","OpenSymbols","QuickPhrases"}) {
                 PVPlistValue feature(PVPlistValue::Dictionary);
                 feature.setKeyValue("Title",action);
                 feature.setKeyValue("Action",action);
@@ -267,6 +271,15 @@ int main(int argc, char** argv) {
         require(press(*context,OVKeyCode::Return) && browse->isInControl() && service.ownsOneKeyEvents() && press(*context,'1'),"Calculator result panel failed");
         require(context->composingText()->composedCommittedText()=="134.4","One-Key Calculator commit mismatch");
         require(!service.ownsOneKeyEvents(),"Event ownership must end after committing result");
+        context->composingText()->finishCommit();context->clear();
+        require(press(*context,'`')&&press(*context,'4')&&browse->isInControl()&&service.ownsOneKeyEvents(),"Symbol categories must retain focus");
+        require(press(*context,'1')&&browse->isInControl()&&press(*context,'3'),"Symbol result selection failed");
+        require(context->composingText()->composedCommittedText()=="、"&&!service.ownsOneKeyEvents(),"Symbol commit failed");
+        context->composingText()->finishCommit();context->clear();
+        require(press(*context,'`')&&press(*context,'5')&&service.loaderFeatureKey()=="LKKEditQuickPhrases"&&!service.ownsOneKeyEvents(),"Empty quick phrases must open editor");
+        context->clear();service.resetState();emojiHook.configuredPhrases=true;
+        require(press(*context,'`')&&press(*context,'5')&&browse->isInControl()&&press(*context,'1'),"Configured phrase selection failed");
+        require(context->composingText()->composedCommittedText()=="測試短語"&&!service.ownsOneKeyEvents(),"Quick phrase commit failed");
         context->composingText()->finishCommit();context->clear();
         require(press(*context,'`')&&service.ownsOneKeyEvents()&&press(*context,OVKeyCode::Esc)&&!service.ownsOneKeyEvents(),"Cancel must release modal event ownership");
         context->deactivate();

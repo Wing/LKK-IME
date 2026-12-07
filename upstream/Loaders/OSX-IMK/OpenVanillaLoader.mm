@@ -131,6 +131,21 @@ public:
                     result->push_back([LKKExpandPhrase(phrase,[NSDate date]) UTF8String]);
             return result;
         }
+        if (name == "LKKSymbolGroups" || name.compare(0,15,"LKKSymbolGroup:")==0) {
+            vector<string> *result=new vector<string>;
+            NSArray *categories=[[OpenVanillaLoader sharedInstance] mergedCannedMessagesArray];
+            BOOL groups=name=="LKKSymbolGroups";
+            NSUInteger selected=NSNotFound;
+            if(!groups){NSString *index=[NSString stringWithUTF8String:name.substr(15).c_str()];NSScanner *scanner=[NSScanner scannerWithString:index?:@""];NSInteger number=-1;if([scanner scanInteger:&number]&&scanner.isAtEnd&&number>=0)selected=(NSUInteger)number;}
+            for(NSUInteger i=0;i<categories.count;i++){
+                NSDictionary *entry=categories[i];if(![entry isKindOfClass:[NSDictionary class]])continue;
+                NSArray *items=entry[@"Buttons"]?:entry[@"Messages"];NSString *title=entry[@"Name"];
+                if(![items isKindOfClass:[NSArray class]]||!items.count||![title isKindOfClass:[NSString class]])continue;
+                if(groups){result->push_back([[NSString stringWithFormat:@"%lu\t%@",(unsigned long)i,title] UTF8String]);continue;}
+                if(i==selected){for(id item in items)if([item isKindOfClass:[NSString class]]&&[item length]&&[item length]<=512)result->push_back([item UTF8String]);break;}
+            }
+            return result;
+        }
 		if (name == "OneKeyDataCopy") {
 			void *copy = 0;
 			

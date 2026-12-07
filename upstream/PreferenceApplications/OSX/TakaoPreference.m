@@ -11,6 +11,7 @@ file for terms.
 #import "TakaoGlobal.h"
 #import "../../Loaders/OSX-IMK/LKKBrandAppearance.h"
 #import "LKKFeaturePreferences.h"
+#import <Carbon/Carbon.h>
 
 @implementation TakaoPreference
 
@@ -109,6 +110,7 @@ file for terms.
 
 - (void)dealloc
 {
+    [[NSAppleEventManager sharedAppleEventManager] removeEventHandlerForEventClass:kInternetEventClass andEventID:kAEGetURL];
     if (_brandObserving) LKKStopObservingBrand(self);
     [_defaultApplicationImage release];
     [super dealloc];
@@ -117,6 +119,7 @@ file for terms.
 - (void)awakeFromNib
 {
 	[NSApp setDelegate:self];
+    [[NSAppleEventManager sharedAppleEventManager] setEventHandler:self andSelector:@selector(openLKKPreferenceURL:reply:) forEventClass:kInternetEventClass andEventID:kAEGetURL];
 	
 	_defaultApplicationImage = [[NSApp applicationIconImage] copy];
 
@@ -191,6 +194,17 @@ file for terms.
 	
 	[window setTitle:@"LKK 輸入法"];
     [window setSubtitle:[NSString stringWithFormat:@"版本 %@",[[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"]]];
+}
+
+- (void)openLKKPreferenceURL:(NSAppleEventDescriptor *)event reply:(NSAppleEventDescriptor *)reply
+{
+    NSString *route=[[event paramDescriptorForKeyword:keyDirectObject] stringValue];
+    if(![route isEqualToString:@"lkk-preferences://quick-phrases"])return;
+    if([NSApp modalWindow])return;
+    [NSApp activateIgnoringOtherApps:YES];[window makeKeyAndOrderFront:nil];
+    NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:LFLSTR(@"Quick phrases") action:@selector(editLocalList:) keyEquivalent:@""] autorelease];
+    item.representedObject=@"QuickPhrases";
+    [self editLocalList:item];
 }
 
 - (void)setActiveView:(NSView *)view animate:(BOOL)flag

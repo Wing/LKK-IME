@@ -88,16 +88,18 @@ bool YKAFOneKeyContext::showEmojiPanel(const string& request, bool groups, OVCan
     clear(loaderService);
     if (!rows || rows->empty()) {
         delete rows;
+        if(request=="LKKQuickPhrases"){loaderService->callLoaderFeature("LKKEditQuickPhrases","");return true;}
         loaderService->beep();
         if(request.compare(0,13,"LKKLocalTool:")==0) loaderService->notify("格式不符或資料尚未取得，請依輸入範例重試。");
         return true;
     }
-    m_emojiPanelMode = request == "LKKQuickPhrases" || request.compare(0,13,"LKKLocalTool:")==0 ? 3 : (groups ? 1 : 2);
+    bool symbols=request.compare(0,14,"LKKSymbolGroup")==0;
+    m_emojiPanelMode = symbols ? (groups ? 4 : 3) : (request == "LKKQuickPhrases" || request.compare(0,13,"LKKLocalTool:")==0 ? 3 : (groups ? 1 : 2));
     OVOneDimensionalCandidatePanel* panel = candidateService->useVerticalCandidatePanel();
     OVCandidateList* list = panel->candidateList();
     list->clear();
     for (const string& row : *rows) {
-        size_t separator = request=="LKKQuickPhrases" ? string::npos : row.find('\t');
+        size_t separator = request=="LKKQuickPhrases" || (symbols&&!groups) ? string::npos : row.find('\t');
         m_emojiValues.push_back(row.substr(0,separator));
         list->addCandidate(separator == string::npos ? row : (groups ? row.substr(separator+1) : row.substr(0,separator)+"  "+row.substr(separator+1)));
     }
@@ -383,6 +385,8 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
         string value = m_emojiValues[index];
         if (m_emojiPanelMode == 1)
             return showEmojiPanel("LKKEmojiGroup:" + value, false, candidateService, loaderService);
+        if (m_emojiPanelMode == 4)
+            return showEmojiPanel("LKKSymbolGroup:" + value, false, candidateService, loaderService);
         bool isEmoji = m_emojiPanelMode == 2;
         clear(loaderService);
         if (isEmoji) loaderService->loaderSpecificDataObjectForName("LKKEmojiSelected:" + value);
@@ -408,7 +412,7 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
     if (!m_invokingFeature->isKeyTrue("RequiresInput")) {
         string action = m_invokingFeature->stringValueForKey("Action");
         if (action == "OpenSymbols") {
-            loaderService->callLoaderFeature("LKKOpenSymbols", "");
+            return showEmojiPanel("LKKSymbolGroups", true, candidateService, loaderService);
         } else if (action == "EmojiBrowse") {
             return showEmojiPanel("LKKEmojiGroups", true, candidateService, loaderService);
         } else if (action == "QuickPhrases") {
