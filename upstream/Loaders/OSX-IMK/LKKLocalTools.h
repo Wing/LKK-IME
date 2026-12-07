@@ -64,13 +64,28 @@ static NSString *LKKUnicodeCharacter(NSString *input) {
     unsigned int value=0; if(![[NSScanner scannerWithString:s] scanHexInt:&value]||value<32||value>0x10ffff||(value>=0xd800&&value<=0xdfff)|| (value>=0x7f&&value<=0x9f)) return nil;
     uint32_t cp=CFSwapInt32HostToLittle(value); return [[[NSString alloc] initWithBytes:&cp length:4 encoding:NSUTF32LittleEndianStringEncoding] autorelease];
 }
-static NSArray *LKKPhraseVariables(void) { return @[@[@"{date}",@"日期",@"yyyy-MM-dd"],@[@"{time}",@"時間",@"HH:mm"],@[@"{datetime}",@"日期與時間",@"yyyy-MM-dd HH:mm"],@[@"{year}",@"年份",@"yyyy"]]; }
+static NSArray *LKKPhraseVariables(void) { return @[@[@"{date}",@"日期",@"yyyy-MM-dd"],@[@"{time}",@"時間",@"HH:mm"],@[@"{datetime}",@"日期與時間",@"yyyy-MM-dd HH:mm"],@[@"{year}",@"年份",@"yyyy"],@[@"{month}",@"月份",@"MM"],@[@"{day}",@"日期數字",@"dd"],@[@"{weekday}",@"星期",@"EEEE"],@[@"{tomorrow}",@"明天",@"yyyy-MM-dd"],@[@"{yesterday}",@"昨天",@"yyyy-MM-dd"],@[@"{date_slash}",@"日期（斜線）",@"yyyy/MM/dd"],@[@"{date_zh}",@"中文日期",@"yyyy年M月d日"]]; }
 static NSString *LKKExpandPhrase(NSString *phrase, NSDate *date) {
     NSDateFormatter *formatter=[[[NSDateFormatter alloc] init] autorelease];
     formatter.locale=[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease];
     formatter.calendar=[[[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian] autorelease];
-    for(NSArray *entry in LKKPhraseVariables()) { formatter.dateFormat=entry[2]; phrase=[phrase stringByReplacingOccurrencesOfString:entry[0] withString:[formatter stringFromDate:date]]; }
+    for(NSArray *entry in LKKPhraseVariables()) {
+        NSString *key=entry[0];NSDate *value=date;
+        formatter.locale=[[[NSLocale alloc] initWithLocaleIdentifier:[key isEqual:@"{weekday}"]?@"zh_Hant_TW":@"en_US_POSIX"] autorelease];formatter.dateFormat=entry[2];
+        if([key isEqual:@"{tomorrow}"]||[key isEqual:@"{yesterday}"])value=[formatter.calendar dateByAddingUnit:NSCalendarUnitDay value:[key isEqual:@"{tomorrow}"]?1:-1 toDate:date options:0];
+        phrase=[phrase stringByReplacingOccurrencesOfString:key withString:[formatter stringFromDate:value]];
+    }
     return phrase;
+}
+static NSArray *LKKSearchQuickPhrases(NSArray *phrases, NSString *query, NSDate *date) {
+    query=[query stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]?:@"";
+    if(query.length>128)return @[];
+    NSMutableArray *result=[NSMutableArray array];
+    for(id phrase in phrases)if([phrase isKindOfClass:[NSString class]]&&[phrase length]&&[phrase length]<=512){
+        NSString *expanded=LKKExpandPhrase(phrase,date);
+        if(!query.length||[phrase rangeOfString:query options:NSCaseInsensitiveSearch].location!=NSNotFound||[expanded rangeOfString:query options:NSCaseInsensitiveSearch].location!=NSNotFound){[result addObject:expanded];if(result.count>=300)break;}
+    }
+    return result;
 }
 // Only a fixed public rate table is downloaded. Amounts/queries are never transmitted.
 static NSDictionary *LKKParseRates(NSData *data) {

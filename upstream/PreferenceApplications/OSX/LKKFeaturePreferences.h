@@ -3,6 +3,8 @@
 #import "../../Loaders/OSX-IMK/LKKFeatureSettings.h"
 #import "../../Loaders/OSX-IMK/LKKLocalTools.h"
 #import "LKKUninstall.h"
+#import "../../Loaders/OSX-IMK/LKKPortableSettings.h"
+#import "../../Loaders/OSX-IMK/LKKBackupStore.h"
 
 static NSTextField *LKKLabel(NSString *title, NSRect frame, NSView *view) {
     NSTextField *label = [NSTextField labelWithString:NSLocalizedString(title,nil)];
@@ -37,31 +39,19 @@ static void LKKMessage(NSString *title, NSString *detail) {
     [alert runModal];
 }
 
-static NSArray *LKKNativeSettingFiles(void) {
-    return @[@"io.github.wing.lkkime.plist",@"io.github.wing.lkkime.TraditionalMandarin.plist",@"io.github.wing.lkkime.SmartMandarin.plist",@"io.github.wing.lkkime.Generic-cj-cin.plist",@"io.github.wing.lkkime.Generic-simplex-cin.plist",@"io.github.wing.lkkime.OneKey.plist"];
-}
-static NSString *LKKNativeSettingPath(NSString *name) { return [[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Preferences"] stringByAppendingPathComponent:name]; }
-static NSDictionary *LKKNativeSettings(id original) {
-    if(![original isKindOfClass:[NSDictionary class]]) return @{};
-    NSArray *keys=@[@"ActivatedAroundFilters",@"ActivatedOutputFilters",@"CandidateCursorAtEndOfTargetBlock",@"CandidateSelectionKeys",@"ClearComposingTextWithEsc",@"ClearReadingBufferAtCompositionError",@"ComposeWhileTyping",@"ComposingTextBufferSize",@"HighlightColor",@"KeyboardLayout",@"ModulesSuppressedFromUI",@"OneDimensionalCandidatePanelStyle",@"PrimaryInputMethod",@"ShouldCheckUpdateOnLaunch",@"ShouldCommitAtMaximumRadicalLength",@"ShouldPlaySoundOnTypingError",@"ShouldUseAllUnicodePlanes",@"ShowCandidateListWithSpace",@"ToggleInputMethodWithControlBackslash",@"UseCharactersSupportedByEncoding",@"UseDynamicFrequency",@"UseOverrideTable",@"ShortcutKey",@"CandidateTextFontHeight"];
-    NSMutableDictionary *result=[NSMutableDictionary dictionary];
-    for(NSString *key in keys){id v=original[key]; if(!v)continue;
-        if([@[@"ActivatedAroundFilters",@"ActivatedOutputFilters",@"ModulesSuppressedFromUI"] containsObject:key]){if(![v isKindOfClass:[NSArray class]]||[v count]>32)continue; BOOL okay=YES; for(id item in v)if(![item isKindOfClass:[NSString class]]||[item length]>100){okay=NO;break;} if(okay)result[key]=v;}
-        else if(([v isKindOfClass:[NSString class]]&&[v length]<=128)||[v isKindOfClass:[NSNumber class]])result[key]=v;
-    }
-    return result;
-}
-
 @interface LKKThemePreview : NSObject
 @property(assign) NSColorWell *background;
 @property(assign) NSColorWell *foreground;
 @property(assign) NSColorWell *accent;
 @property(assign) NSTextField *sample;
 @property(assign) NSTextField *selected;
+@property(assign) NSPopUpButton *fontPicker;
 - (void)refresh:(id)sender;
+- (void)selectPreset:(NSPopUpButton *)sender;
 @end
 @implementation LKKThemePreview
-- (void)refresh:(id)sender { self.sample.backgroundColor=self.background.color; self.sample.textColor=self.foreground.color; self.selected.backgroundColor=self.accent.color; self.selected.textColor=[NSColor whiteColor]; }
+- (void)refresh:(id)sender { self.sample.backgroundColor=self.background.color; self.sample.textColor=self.foreground.color; self.selected.backgroundColor=self.accent.color; self.selected.textColor=[NSColor whiteColor];CGFloat size=self.fontPicker?self.fontPicker.titleOfSelectedItem.doubleValue:22;self.sample.font=[NSFont systemFontOfSize:size];self.selected.font=self.sample.font; }
+- (void)selectPreset:(NSPopUpButton *)sender { NSInteger index=sender.indexOfSelectedItem-1;if(index<0||(NSUInteger)index>=LKKThemePresets().count)return;NSDictionary *theme=LKKThemePresets()[index];self.background.color=LKKColorFromHex(theme[@"Background"]);self.foreground.color=LKKColorFromHex(theme[@"Foreground"]);self.accent.color=LKKColorFromHex(theme[@"Accent"]);[self refresh:nil]; }
 @end
 
 @interface LKKSettingsNavigator : NSObject
@@ -124,22 +114,71 @@ static NSDictionary *LKKNativeSettings(id original) {
         @[@"Back up phrases now",@"backupLocalPhrases:",@""],
         @[@"Restore phrase backup",@"restoreLocalPhrases:",@""],
         @[@"Open backup folder",@"openBackupFolder:",@""],
+        @[@"備份與跨 Mac 遷移…",@"showBackupCenter:",@""],
         @[@"Input statistics",@"showInputStatistics:",@""],
         @[@"解除安裝 LKK…",@"uninstallLKK:",@""]]]
     ];
-    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,600,484)] autorelease];
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,600,513)] autorelease];
     LKKSettingsNavigator *navigator=[[[LKKSettingsNavigator alloc] init] autorelease]; navigator.selected=-1;
     NSMutableArray *actions=[NSMutableArray array];
     for(NSUInteger i=0;i<groups.count;i++){
-        NSArray *group=groups[i]; CGFloat x=(i%2)*300, top=i<2?484:318-27;
+        NSArray *group=groups[i]; CGFloat x=(i%2)*300, top=i<2?513:358;
         // The upper categories have four settings each; the lower ones get more room.
-        if(i>=2)top=329;
+        if(i>=2)top=358;
         NSTextField *heading=LKKLabel(group[0],NSMakeRect(x+8,top-26,280,24),view);heading.font=[NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
         NSUInteger j=0;
         for(NSArray *row in group[1]){NSButton *button=[NSButton buttonWithTitle:NSLocalizedString(row[0],nil) target:navigator action:@selector(choose:)];button.frame=NSMakeRect(x+8,top-58-j*29,278,27);button.alignment=NSTextAlignmentLeft;button.bezelStyle=NSBezelStyleRounded;button.tag=actions.count;[actions addObject:row];[view addSubview:button];j++;}
     }
     NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.icon=LKKBrandImage();alert.messageText=@"設定中心";alert.informativeText=@"依使用情境選擇要管理的功能。所有個人輸入資料均保存在本機。";alert.accessoryView=view;[alert addButtonWithTitle:@"關閉"];[alert runModal];
     if(navigator.selected>=0 && (NSUInteger)navigator.selected<actions.count){NSArray *row=actions[navigator.selected];NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:NSLocalizedString(row[0],nil) action:NSSelectorFromString(row[1]) keyEquivalent:@""] autorelease];item.representedObject=row[2];[self performSelector:NSSelectorFromString(row[1]) withObject:item];}
+}
+- (void)showBackupCenter:(id)sender {
+    NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.icon=LKKBrandImage();alert.messageText=@"備份與跨 Mac 遷移";
+    NSInteger days=LKKBackupFrequency(LKKFeatureValue(@"AutoBackupDays",@0));
+    NSDate *last=LKKFeatureValue(@"LastAutomaticBackup",nil);
+    NSString *lastText=[last isKindOfClass:[NSDate class]]?[NSDateFormatter localizedStringFromDate:last dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle]:@"尚無";
+    alert.informativeText=[NSString stringWithFormat:@"自動備份：%@　上次成功：%@\n完整備份包含個人詞庫、學習資料、設定及收藏。預設只存本機；你也可手動將備份檔搬到另一部 Mac 或自行選擇 iCloud Drive。",days?[NSString stringWithFormat:@"每 %ld 天",(long)days]:@"關閉",lastText];
+    [alert addButtonWithTitle:@"自動備份設定"];
+    [alert addButtonWithTitle:@"匯出完整備份"];
+    [alert addButtonWithTitle:@"匯入完整備份"];
+    [alert addButtonWithTitle:@"開啟自動備份資料夾"];
+    [alert addButtonWithTitle:@"關閉"];
+    NSModalResponse response=[alert runModal];
+    if(response==NSAlertFirstButtonReturn)[self editAutoBackup:nil];
+    else if(response==NSAlertSecondButtonReturn)[self exportMigrationArchive:nil];
+    else if(response==NSAlertThirdButtonReturn)[self importMigrationArchive:nil];
+    else if(response==NSAlertThirdButtonReturn+1){NSString *folder=LKKAutoBackupDirectory();if(LKKBackupPrivateDirectory(folder))[[NSWorkspace sharedWorkspace] openURL:[NSURL fileURLWithPath:folder isDirectory:YES]];else LKKMessage(@"無法開啟備份資料夾",nil);}
+}
+- (void)editAutoBackup:(id)sender {
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,420,94)] autorelease];
+    NSArray *days=@[@0,@1,@7,@30],*retains=@[@3,@5,@10,@20,@30];
+    LKKLabel(@"自動備份頻率",NSMakeRect(0,55,160,25),view);LKKLabel(@"保留最近份數",NSMakeRect(0,12,160,25),view);
+    NSPopUpButton *frequency=LKKPopup(@[@"關閉",@"每天",@"每週",@"每 30 天"],days,@(LKKBackupFrequency(LKKFeatureValue(@"AutoBackupDays",@0))),NSMakeRect(170,53,240,28),view);
+    NSPopUpButton *retention=LKKPopup(@[@"3 份",@"5 份",@"10 份",@"20 份",@"30 份"],retains,@(LKKBackupRetention(LKKFeatureValue(@"AutoBackupRetain",@10))),NSMakeRect(170,10,240,28),view);
+    NSAlert *alert=LKKDialog(@"自動備份設定",view,NO);alert.informativeText=@"LKK 執行期間會定期檢查，到期時在背景建立本機完整備份。成功後只保留選定份數的自動備份；手動備份及匯入前復原備份不會被刪除。隱私模式暫停自動備份。";
+    if([alert runModal]!=NSAlertFirstButtonReturn)return;
+    LKKSetFeatureValue(@"AutoBackupDays",days[frequency.indexOfSelectedItem]);LKKSetFeatureValue(@"AutoBackupRetain",retains[retention.indexOfSelectedItem]);
+    [[NSDistributedNotificationCenter defaultCenter] postNotificationName:@"io.github.wing.lkkime.BackupScheduleChanged" object:nil userInfo:nil deliverImmediately:YES];
+}
+- (void)exportMigrationArchive:(id)sender {
+    id service=[self lkkPhraseService];if(!service){LKKMessage(@"備份失敗",@"請先啟用 LKK 輸入法，再試一次。");return;}
+    NSAlert *consent=[[[NSAlert alloc] init] autorelease];consent.messageText=@"匯出完整個人備份";consent.informativeText=@"此檔包含詞庫、學習資料、設定和收藏，請妥善保管。若選擇 iCloud Drive 等同步資料夾，系統可能將檔案上傳至該服務；LKK 不會自行連線上傳。";[consent addButtonWithTitle:@"選擇儲存位置"];[consent addButtonWithTitle:@"取消"];if([consent runModal]!=NSAlertFirstButtonReturn)return;
+    NSSavePanel *panel=[NSSavePanel savePanel];panel.nameFieldStringValue=@"LKK-Personal.lkkbackup";panel.allowedFileTypes=@[@"lkkbackup"];if([panel runModal]!=NSModalResponseOK)return;
+    NSString *temp=LKKBackupPrivateTemp();BOOL ok=NO;
+    if(temp){NSString *path=[temp stringByAppendingPathComponent:@"phrases.txt"];BOOL exported=NO;@try{exported=[service exportUserPhraseDBToFile:path];}@catch(NSException *exception){}
+        if(exported){NSData *archive=LKKBackupArchiveData(LKKPortableSettingsRecord(),LKKBackupReadBounded(path,LKKBackupMaxPhraseBytes),[NSDate date]);ok=LKKBackupWritePrivate(archive,panel.URL.path);}
+        [[NSFileManager defaultManager] removeItemAtPath:temp error:NULL];
+    }
+    LKKMessage(ok?@"完整備份已匯出":@"備份失敗",ok?@"請妥善保管，另一部 Mac 可在 LKK 的備份與跨 Mac 遷移中匯入。":nil);
+}
+- (void)importMigrationArchive:(id)sender {
+    NSOpenPanel *panel=[NSOpenPanel openPanel];panel.allowedFileTypes=@[@"lkkbackup"];panel.allowsMultipleSelection=NO;if([panel runModal]!=NSModalResponseOK)return;
+    NSDictionary *archive=LKKBackupParseArchive(LKKBackupReadBounded(panel.URL.path,LKKBackupMaxArchiveBytes));if(!archive){LKKMessage(@"備份檔無效",@"檔案格式、大小或校驗不符，未變更任何本機資料。");return;}
+    while(YES){NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.messageText=@"還原個人備份";alert.informativeText=[NSString stringWithFormat:@"備份日期：%@\n可分別匯入設定及合併詞庫。匯入設定會覆蓋同名項目；合併詞庫保留既有詞彙並先建立復原備份。每項操作均需確認。",[NSDateFormatter localizedStringFromDate:archive[@"Created"] dateStyle:NSDateFormatterMediumStyle timeStyle:NSDateFormatterShortStyle]];[alert addButtonWithTitle:@"匯入設定"];[alert addButtonWithTitle:@"合併詞庫"];[alert addButtonWithTitle:@"完成／取消"];
+        NSModalResponse response=[alert runModal];if(response==NSAlertFirstButtonReturn){[self importSettingsRecord:archive[@"Settings"]];continue;}if(response!=NSAlertSecondButtonReturn)return;
+        NSAlert *confirm=[[[NSAlert alloc] init] autorelease];confirm.messageText=@"合併備份詞庫？";confirm.informativeText=@"LKK 將保留既有詞彙，匯入前建立本機復原備份。";[confirm addButtonWithTitle:@"合併"];[confirm addButtonWithTitle:@"取消"];if([confirm runModal]!=NSAlertFirstButtonReturn)continue;
+        id service=[self lkkPhraseService];NSString *temp=service?LKKBackupPrivateTemp():nil;BOOL ok=NO;if(temp){NSString *path=[temp stringByAppendingPathComponent:@"phrases.txt"];if(LKKBackupWritePrivate(archive[@"Phrases"],path)){@try{ok=[service importUserPhraseDBFromFile:path];}@catch(NSException *exception){}}[[NSFileManager defaultManager] removeItemAtPath:temp error:NULL];}LKKMessage(ok?@"詞庫已合併":@"詞庫合併失敗",nil);
+    }
 }
 - (void)uninstallLKK:(id)sender {
     // This action only supports the system-wide installer layout; no arbitrary
@@ -205,17 +244,19 @@ static NSDictionary *LKKNativeSettings(id original) {
 - (void)editTheme:(id)sender
 {
     NSDictionary *theme=LKKValidatedTheme(LKKFeatureValue(@"Theme",@{})) ?: @{@"Background":@"20162D",@"Foreground":@"FFFFFF",@"Accent":@"603A91"};
-    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,350,200)] autorelease];
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,380,300)] autorelease];
     LKKThemePreview *preview=[[[LKKThemePreview alloc] init] autorelease]; NSMutableArray *wells=[NSMutableArray array];
     NSArray *keys=@[@"Background",@"Foreground",@"Accent"],*labels=@[@"背景",@"文字",@"選取色"];
-    for(NSUInteger i=0;i<3;i++){LKKLabel(labels[i],NSMakeRect(0,166-i*36,140,26),view); NSColorWell *well=[[[NSColorWell alloc] initWithFrame:NSMakeRect(155,166-i*36,170,28)] autorelease]; well.color=LKKColorFromHex(theme[keys[i]]); well.target=preview; well.action=@selector(refresh:); [view addSubview:well]; [wells addObject:well];}
+    LKKLabel(@"預設主題",NSMakeRect(0,270,140,26),view);NSPopUpButton *preset=[[[NSPopUpButton alloc] initWithFrame:NSMakeRect(155,267,205,28) pullsDown:NO] autorelease];[preset addItemWithTitle:@"自訂"];for(NSDictionary *entry in LKKThemePresets())[preset addItemWithTitle:entry[@"Name"]];preset.target=preview;preset.action=@selector(selectPreset:);[view addSubview:preset];
+    for(NSUInteger i=0;i<3;i++){LKKLabel(labels[i],NSMakeRect(0,229-i*36,140,26),view); NSColorWell *well=[[[NSColorWell alloc] initWithFrame:NSMakeRect(155,229-i*36,205,28)] autorelease]; well.color=LKKColorFromHex(theme[keys[i]]); well.target=preview; well.action=@selector(refresh:); [view addSubview:well]; [wells addObject:well];}
     preview.background=wells[0]; preview.foreground=wells[1]; preview.accent=wells[2];
-    preview.sample=LKKLabel(@"  1  傳奇    2  輸入法",NSMakeRect(0,48,350,32),view); preview.sample.drawsBackground=YES; preview.sample.font=[NSFont systemFontOfSize:22];
-    preview.selected=LKKLabel(@"  3  你好    💜",NSMakeRect(0,12,350,32),view); preview.selected.drawsBackground=YES; preview.selected.font=[NSFont systemFontOfSize:22]; [preview refresh:nil];
+    LKKLabel(@"候選字體大小",NSMakeRect(0,119,140,24),view);NSArray *sizes=@[@18,@22,@26,@30,@36];NSPopUpButton *font=LKKPopup(@[@"18",@"22",@"26",@"30",@"36"],sizes,LKKFeatureValue(@"CandidateFontSize",@18),NSMakeRect(155,115,205,28),view);preview.fontPicker=font;font.target=preview;font.action=@selector(refresh:);
+    preview.sample=LKKLabel(@"  1  傳奇    2  輸入法",NSMakeRect(0,60,380,46),view); preview.sample.drawsBackground=YES;
+    preview.selected=LKKLabel(@"  3  你好    💜",NSMakeRect(0,10,380,46),view); preview.selected.drawsBackground=YES;[preview refresh:nil];
     NSAlert *alert=LKKDialog(@"主題編輯與預覽",view,YES); [[alert.buttons objectAtIndex:1] setTitle:@"恢復經典"];
     NSModalResponse response=[alert runModal]; if(response==NSAlertSecondButtonReturn){LKKSetFeatureValue(@"Theme",nil);return;} if(response!=NSAlertFirstButtonReturn)return;
     NSMutableDictionary *colors=[NSMutableDictionary dictionary]; for(NSUInteger i=0;i<keys.count;i++){NSString *hex=LKKHexColor([(NSColorWell*)wells[i] color]); if(hex)colors[keys[i]]=hex;}
-    NSDictionary *validated=LKKValidatedTheme(colors); if(validated)LKKSetFeatureValue(@"Theme",validated); else LKKMessage(@"色彩對比不足",@"請提高文字與背景、白色文字與選取色的對比。");
+    NSDictionary *validated=LKKValidatedTheme(colors); if(validated){LKKSetFeatureValue(@"Theme",validated);LKKSetFeatureValue(@"CandidateFontSize",sizes[font.indexOfSelectedItem]);} else LKKMessage(@"色彩對比不足",@"請提高文字與背景、白色文字與選取色的對比。");
 }
 - (void)exportTheme:(id)sender
 {
@@ -241,16 +282,18 @@ static NSDictionary *LKKNativeSettings(id original) {
 }
 - (void)exportSettings:(id)sender
 {
-    NSMutableDictionary *settings=[NSMutableDictionary dictionary]; for(NSString *key in LKKPortableKeys()){id value=LKKFeatureValue(key,nil); if(value)settings[key]=value;}
-    NSMutableDictionary *native=[NSMutableDictionary dictionary]; for(NSString *name in LKKNativeSettingFiles())native[name]=LKKNativeSettings([NSDictionary dictionaryWithContentsOfFile:LKKNativeSettingPath(name)]);
     NSSavePanel *panel=[NSSavePanel savePanel]; panel.nameFieldStringValue=@"LKK-Settings.plist";
-    if([panel runModal]==NSModalResponseOK){NSDictionary *record=@{@"Version":@2,@"Settings":settings,@"Native":native,@"Brand":@(LKKBrandMode())}; NSData *data=[NSPropertyListSerialization dataWithPropertyList:record format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL]; if([data writeToURL:panel.URL options:NSDataWritingAtomic error:NULL])[[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions:@0600} ofItemAtPath:panel.URL.path error:NULL];else LKKMessage(@"匯出失敗",nil);}
+    if([panel runModal]==NSModalResponseOK){NSDictionary *record=LKKPortableSettingsRecord(); NSData *data=[NSPropertyListSerialization dataWithPropertyList:record format:NSPropertyListBinaryFormat_v1_0 options:0 error:NULL]; if([data writeToURL:panel.URL options:NSDataWritingAtomic error:NULL])[[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions:@0600} ofItemAtPath:panel.URL.path error:NULL];else LKKMessage(@"匯出失敗",nil);}
 }
 - (void)importSettings:(id)sender
 {
     NSOpenPanel *panel=[NSOpenPanel openPanel]; panel.allowedFileTypes=@[@"plist"]; if([panel runModal]!=NSModalResponseOK)return;
     NSNumber *size=nil; [panel.URL getResourceValue:&size forKey:NSURLFileSizeKey error:NULL]; NSDictionary *record=size.unsignedLongLongValue<=1024*1024?[NSDictionary dictionaryWithContentsOfURL:panel.URL]:nil;
-    if(![record[@"Version"] isEqual:@2]||![record[@"Settings"] isKindOfClass:[NSDictionary class]]||![record[@"Native"] isKindOfClass:[NSDictionary class]]){LKKMessage(@"設定檔格式無效",nil);return;}
+    [self importSettingsRecord:record];
+}
+- (void)importSettingsRecord:(NSDictionary *)record
+{
+    if(![record isKindOfClass:[NSDictionary class]]||![record[@"Version"] isEqual:@2]||![record[@"Settings"] isKindOfClass:[NSDictionary class]]||![record[@"Native"] isKindOfClass:[NSDictionary class]]){LKKMessage(@"設定檔格式無效",nil);return;}
     NSDictionary *settings=record[@"Settings"]; NSMutableDictionary *validated=[NSMutableDictionary dictionary];
     NSArray *bools=@[@"EmojiSuggestions",@"PrivacyMode",@"ShiftToggle",@"TemporaryEnglish",@"SmartSpacing",@"SmartPunctuation",@"PhoneticTolerance",@"Animations"];
     for(NSString *key in LKKPortableKeys()){id value=settings[key]; if(!value)continue; BOOL ok=NO;

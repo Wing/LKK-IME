@@ -56,6 +56,18 @@ The original proprietary database is not supported for direct import.
 General → Advanced Features also offers a private local backup folder,
 on-demand backup, and restore of a selected export.
 
+More Settings → Data & Privacy → Backup and Mac Migration adds a checked
+`.lkkbackup` archive containing settings, vocabulary, learning data and favorites.
+Restore settings and merge vocabulary as separately confirmed actions; the latter
+creates a recovery backup before merging. Automatic backups are off by default.
+Choose daily, weekly or every 30 days and retain 3, 5, 10, 20 or 30 automatic
+archives. Backups run locally in the background while LKK is running; privacy
+mode pauses them. Manual and recovery backups are never pruned by this policy.
+You may explicitly copy a backup to another Mac or choose iCloud Drive as the
+export destination; the system may sync that file. LKK does not upload on its
+own, synchronize the live SQLite database, or implement continuous cloud sync.
+Archives do not include aggregate typing statistics or recent Emoji history.
+
 ## Appearance and statistics
 
 General preferences offer candidate styles, color presets and custom colors.
@@ -101,8 +113,8 @@ word counts. Use General → Privacy Mode to enable it directly. Existing data i
 
 Set the preferred Emoji skin tone, customize three candidate colors with a live
 sample preview, import/export contrast-checked themes and migrate primary native
-and advanced settings (vocabulary backups remain separate). Quick phrase variables
-`{date}`, `{time}`, `{datetime}` and `{year}` expand when selected.
+and advanced settings (a combined backup archive is also available). Quick phrase variables
+expand when selected. Theme presets and live candidate font preview are available in the theme editor.
 
 One-Key adds a local calculator (`128*1.05`), units (`10 km mi`), temperature (`32 f c`), Unicode (`U+1F49C`)
 and reference currency conversions (`100 USD TWD`). Explicitly update the fixed
@@ -127,6 +139,13 @@ date. The editor offers a variable picker and live local preview.
 | `{time}` | Time |
 | `{datetime}` | Date and time |
 | `{year}` | Year |
+| `{month}` / `{day}` | Month / day number |
+| `{weekday}` | Weekday (Traditional Chinese) |
+| `{tomorrow}` / `{yesterday}` | Tomorrow / yesterday |
+| `{date_slash}` / `{date_zh}` | Slash-separated / Chinese date |
+
+Search quick phrases in One-Key using Chinese or English keywords; tap Shift to
+switch the query mode. Search and variable expansion remain local.
 
 Annual review uses locally collected monthly totals from 0.3 onward, only when
 Word Count is enabled. Optional logo animation and thousand-character milestone

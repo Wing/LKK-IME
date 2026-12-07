@@ -16,6 +16,7 @@ Feature proposals must not silently alter normal typing or transmit input.
 Evaluate ranking against a reproducible, synthetic Traditional Chinese corpus.
 Phrase-derived context estimates supplement the original engine's local
 personalization; a measured licensed corpus may improve quality later.
+See the [development baseline](QUALITY-BASELINE.md) for the initial regression floor.
 
 0.3 adds cache eviction correctness, opt-in phonetic fallback, optional English
 switching/spacing, privacy controls, skin-tone preference, local utilities, theme
@@ -47,6 +48,10 @@ until an isolated prototype passes compatibility and mode-transition tests.
 
 - Refine candidate themes, shortcuts, symbol favorites and local quick phrases
   through user feedback.
+- Local scheduled backup and portable migration share a checked snapshot format.
+  Continuous opt-in iCloud synchronization is a separate proposal: conflict
+  resolution, authenticated/encrypted transfer, explicit consent and privacy
+  review are required. Never sync the live SQLite database.
 - Optional local prediction model only if measurable benefit outweighs memory,
   latency and power costs.
 - Opt-in AI assistant (BYOK or local model), separate from typing. Only

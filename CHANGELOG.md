@@ -2,6 +2,13 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
+## 0.5.0 — Unreleased
+
+- Compact the Emoji grid while retaining labeled tiles, navigation and favorites.
+- Add opt-in local scheduled backups with retention, a checked portable settings/vocabulary archive, and explicit migration between Macs.
+- Add bilingual quick phrase search, more date variables, candidate theme presets and live font preview.
+- Add a synthetic candidate prediction baseline and isolated backup integrity, snapshot and retention tests.
+
 ## 0.4.1 — Unreleased
 
 - Add a guided uninstall action with optional settings and vocabulary backups, confirmation and administrator authorization. Preserve personal data by default and remove only explicitly scoped program files, caches and package receipt.

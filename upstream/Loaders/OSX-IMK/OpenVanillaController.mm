@@ -79,7 +79,7 @@ static BOOL LKKIsSelectedInputSource(void) {
 - (void)renderTitle:(NSString *)title detail:(NSString *)detail input:(NSString *)input rows:(NSArray *)rows keys:(NSArray *)keys highlighted:(NSInteger)highlighted page:(NSString *)page emojiGrid:(BOOL)emojiGrid {
     [_keys release];_keys=[keys mutableCopy];
     [_emojiRows release];_emojiRows=nil;
-    CGFloat width=460, inputHeight=input?55:0, detailHeight=detail.length?36:0, height=80+inputHeight+detailHeight+(emojiGrid?((rows.count+4)/5)*84:rows.count*32);
+    CGFloat width=emojiGrid?420:460, inputHeight=input?55:0, detailHeight=detail.length?36:0, height=(emojiGrid?74:80)+inputHeight+detailHeight+(emojiGrid?((rows.count+4)/5)*65:rows.count*32);
     NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,width,height)] autorelease];
     [self setContentSize:NSMakeSize(width,height)];
     NSTextField *heading=[NSTextField labelWithString:emojiGrid?@"Emoji 選擇器":(title.length?title:@"一點通")];heading.font=[NSFont systemFontOfSize:19 weight:NSFontWeightSemibold];heading.frame=NSMakeRect(16,height-36,width-32,26);[view addSubview:heading];
@@ -92,14 +92,14 @@ static BOOL LKKIsSelectedInputSource(void) {
             NSString *row=rows[i];NSRange separator=[row rangeOfString:@"  "];
             NSString *emoji=separator.location==NSNotFound?row:[row substringToIndex:separator.location];
             NSString *name=separator.location==NSNotFound?row:[row substringFromIndex:NSMaxRange(separator)];[emojis addObject:emoji];
-            CGFloat x=16+(i%5)*86, top=y-(i/5)*84;
-            NSButton *tile=[NSButton buttonWithTitle:emoji target:self action:@selector(choose:)];tile.tag=i;tile.bezelStyle=NSBezelStyleRounded;tile.font=[NSFont fontWithName:@"Apple Color Emoji" size:28]?:[NSFont systemFontOfSize:28];tile.frame=NSMakeRect(x,top-54,82,52);tile.toolTip=name;[tile setAccessibilityLabel:name];if((NSInteger)i==highlighted)tile.bezelColor=[NSColor controlAccentColor];[view addSubview:tile];
-            NSTextField *caption=[NSTextField labelWithString:[NSString stringWithFormat:@"%@ · %@",keys[i],name]];caption.font=[NSFont systemFontOfSize:11];caption.textColor=[NSColor secondaryLabelColor];caption.alignment=NSTextAlignmentCenter;caption.lineBreakMode=NSLineBreakByTruncatingTail;caption.frame=NSMakeRect(x,top-73,82,17);[view addSubview:caption];
-            BOOL favorite=[favorites containsObject:emoji];NSButton *star=[NSButton buttonWithTitle:favorite?@"★":@"☆" target:self action:@selector(favoriteEmoji:)];star.tag=i;star.bordered=NO;star.font=[NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];star.contentTintColor=[NSColor systemOrangeColor];star.frame=NSMakeRect(x+57,top-25,23,23);star.toolTip=favorite?@"移除收藏":@"加入收藏";[star setAccessibilityLabel:star.toolTip];[view addSubview:star];
+            CGFloat x=16+(i%5)*78, top=y-(i/5)*65;
+            NSButton *tile=[NSButton buttonWithTitle:emoji target:self action:@selector(choose:)];tile.tag=i;tile.bezelStyle=NSBezelStyleRounded;tile.font=[NSFont fontWithName:@"Apple Color Emoji" size:25]?:[NSFont systemFontOfSize:25];tile.frame=NSMakeRect(x,top-42,75,42);tile.toolTip=name;[tile setAccessibilityLabel:name];if((NSInteger)i==highlighted)tile.bezelColor=[NSColor controlAccentColor];[view addSubview:tile];
+            NSTextField *caption=[NSTextField labelWithString:[NSString stringWithFormat:@"%@ · %@",keys[i],name]];caption.font=[NSFont systemFontOfSize:10.5];caption.textColor=[NSColor secondaryLabelColor];caption.alignment=NSTextAlignmentCenter;caption.lineBreakMode=NSLineBreakByTruncatingTail;caption.frame=NSMakeRect(x,top-59,75,16);caption.toolTip=name;[view addSubview:caption];
+            BOOL favorite=[favorites containsObject:emoji];NSButton *star=[NSButton buttonWithTitle:favorite?@"★":@"☆" target:self action:@selector(favoriteEmoji:)];star.tag=i;star.bordered=NO;star.font=[NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];star.contentTintColor=[NSColor systemOrangeColor];star.frame=NSMakeRect(x+53,top-20,20,20);star.toolTip=favorite?@"移除收藏":@"加入收藏";[star setAccessibilityLabel:star.toolTip];[view addSubview:star];
         }
         _emojiRows=[emojis copy];
     }else for(NSUInteger i=0;i<rows.count;i++){y-=32;NSButton *button=[NSButton buttonWithTitle:[NSString stringWithFormat:@"%@  %@",keys[i],rows[i]] target:self action:@selector(choose:)];button.tag=i;button.alignment=NSTextAlignmentLeft;button.bezelStyle=NSBezelStyleRounded;button.font=[NSFont systemFontOfSize:16];button.frame=NSMakeRect(16,y,width-32,29);if((NSInteger)i==highlighted)button.bezelColor=[NSColor controlAccentColor];[view addSubview:button];}
-    NSString *hint=emojiGrid?@"方向鍵移動 · PgUp/PgDn 翻頁 · Enter 選取 · ☆ 收藏":@"↑ ↓ 翻選 · Enter 確認 · Esc 取消";
+    NSString *hint=emojiGrid?@"↑ ↓ ← → · PgUp/PgDn · Enter 選取 · ☆ 收藏":@"↑ ↓ 翻選 · Enter 確認 · Esc 取消";
     NSTextField *footer=[NSTextField labelWithString:page.length?[NSString stringWithFormat:@"%@ · %@",page,hint]:hint];footer.textColor=[NSColor secondaryLabelColor];footer.font=[NSFont systemFontOfSize:12];footer.frame=NSMakeRect(16,10,width-32,24);[view addSubview:footer];
     self.contentView=view;
 }

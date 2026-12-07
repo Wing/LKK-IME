@@ -53,6 +53,8 @@ class CVLoaderHookedServiceDelegate;
 	CVLoaderHookedServiceDelegate *_loaderServiceDelegate;
 	
     NSTask *_downloadTask;	
+    NSTimer *_automaticBackupTimer;
+    BOOL _automaticBackupInProgress;
 }
 
 #pragma mark Class methods

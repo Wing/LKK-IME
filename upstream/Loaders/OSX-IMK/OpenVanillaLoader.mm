@@ -27,6 +27,8 @@
 #import "LKKEmojiCatalog.h"
 #import "LKKFeatureSettings.h"
 #import "LKKLocalTools.h"
+#import "LKKPortableSettings.h"
+#import "LKKBackupStore.h"
 
 NSString *CVLoaderUpdateCannedMessagesNotification = @"CVLoaderUpdateCannedMessagesNotification";
 
@@ -126,11 +128,11 @@ public:
                 [CVNotifyController notify:@"尚無 Emoji 紀錄或收藏。請先選擇 Emoji 或點選星號加入收藏。"];
             return result;
         }
-        if (name == "LKKQuickPhrases") {
+        if (name == "LKKQuickPhrases" || name.compare(0,sizeof("LKKQuickPhrasesSearch:")-1,"LKKQuickPhrasesSearch:")==0) {
             vector<string> *result = new vector<string>;
-            for (NSString *phrase in LKKFeatureList(@"QuickPhrases"))
-                if ([phrase isKindOfClass:[NSString class]] && phrase.length && phrase.length <= 512)
-                    result->push_back([LKKExpandPhrase(phrase,[NSDate date]) UTF8String]);
+            BOOL search=name!="LKKQuickPhrases";NSString *query=search?[NSString stringWithUTF8String:name.substr(sizeof("LKKQuickPhrasesSearch:")-1).c_str()]:@"";
+            if(query)for(NSString *phrase in LKKSearchQuickPhrases(LKKFeatureList(@"QuickPhrases"),query,[NSDate date]))result->push_back([phrase UTF8String]);
+            if(search && result->empty())[CVNotifyController notify:@"找不到符合的快速短語。"];
             return result;
         }
         if (name == "LKKSymbolGroups" || name.compare(0,15,"LKKSymbolGroup:")==0) {
@@ -633,6 +635,8 @@ using namespace OpenVanilla;
 }
 - (void)shutDown
 {
+    [_automaticBackupTimer invalidate];[_automaticBackupTimer release];_automaticBackupTimer=nil;
+    [[NSDistributedNotificationCenter defaultCenter] removeObserver:self name:@"io.github.wing.lkkime.BackupScheduleChanged" object:nil];
     [[OpenVanillaLoader sharedLock] lock];
 
     if (_loader) {
@@ -1037,7 +1041,46 @@ using namespace OpenVanilla;
 
 - (void)scheduleDataProvisionServices
 {
-    // Retired Yahoo provisioning services are not used.
+    // Local-only backups. No network, daemon or login item is introduced.
+    [[NSDistributedNotificationCenter defaultCenter] removeObserver:self name:@"io.github.wing.lkkime.BackupScheduleChanged" object:nil];
+    [[NSDistributedNotificationCenter defaultCenter] addObserver:self selector:@selector(lkkBackupScheduleChanged:) name:@"io.github.wing.lkkime.BackupScheduleChanged" object:nil];
+    [self lkkBackupScheduleChanged:nil];
+}
+
+- (void)lkkBackupScheduleChanged:(NSNotification *)notification {
+    [_automaticBackupTimer invalidate];[_automaticBackupTimer release];_automaticBackupTimer=nil;
+    if(!LKKBackupFrequency(LKKFeatureValue(@"AutoBackupDays",@0)))return;
+    _automaticBackupTimer=[[NSTimer scheduledTimerWithTimeInterval:1800 target:self selector:@selector(lkkAutomaticBackup:) userInfo:nil repeats:YES] retain];
+    _automaticBackupTimer.tolerance=300;
+    [self lkkAutomaticBackup:nil];
+}
+- (void)lkkAutomaticBackup:(NSTimer *)timer {
+    NSInteger days=LKKBackupFrequency(LKKFeatureValue(@"AutoBackupDays",@0));
+    if(_automaticBackupInProgress||!_loaderPolicy||LKKPrivacyMode()||!LKKBackupDue(days,LKKFeatureValue(@"LastAutomaticBackup",nil),[NSDate date]))return;
+    OVPathInfo pathInfo=_loaderPolicy->modulePackagePathInfoFromPath("");
+    NSString *source=[NSString stringWithUTF8String:OVPathHelper::PathCat(pathInfo.writablePath,"SmartMandarinUserData.db").c_str()];
+    if(!source.length||![[NSFileManager defaultManager] fileExistsAtPath:source])return;
+    NSDictionary *settings=LKKPortableSettingsRecord();_automaticBackupInProgress=YES;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{@autoreleasepool{
+        NSString *temp=LKKBackupPrivateTemp();BOOL written=NO;
+        if(temp){
+            NSString *snapshot=[temp stringByAppendingPathComponent:@"snapshot.sqlite"],*phrases=[temp stringByAppendingPathComponent:@"phrases.txt"];
+            if(LKKBackupCopySQLite(source,snapshot)){
+                OVSQLiteConnection *db=OVSQLiteConnection::Open(snapshot.fileSystemRepresentation);
+                BOOL exported=db&&BPMFUserPhraseHelper::Export(db,phrases.fileSystemRepresentation);delete db;
+                if(exported){NSData *data=LKKBackupArchiveData(settings,LKKBackupReadBounded(phrases,LKKBackupMaxPhraseBytes),[NSDate date]);
+                    NSString *folder=LKKAutoBackupDirectory();
+                    if(data && !LKKPrivacyMode() && LKKBackupFrequency(LKKFeatureValue(@"AutoBackupDays",@0)) && LKKBackupPrivateDirectory(folder)){
+                        NSString *filename=[NSString stringWithFormat:@"LKK-Auto-%@.lkkbackup",[[NSUUID UUID] UUIDString]];
+                        written=LKKBackupWritePrivate(data,[folder stringByAppendingPathComponent:filename]);
+                        if(written)LKKBackupPrune(folder,LKKBackupRetention(LKKFeatureValue(@"AutoBackupRetain",@10)));
+                    }
+                }
+            }
+            [[NSFileManager defaultManager] removeItemAtPath:temp error:NULL];
+        }
+        dispatch_async(dispatch_get_main_queue(),^{_automaticBackupInProgress=NO;if(written)LKKSetFeatureValue(@"LastAutomaticBackup",[NSDate date]);});
+    }});
 }
 
 - (void)mergeCannedMessagesData
@@ -1269,6 +1312,9 @@ using namespace OpenVanilla;
             feature.setKeyValue("RecordsKeyStrokeOnly","true"); feature.setKeyValue("IsVendorFeature","true"); feature.setKeyValue("InputPrompt",&title); feature.setKeyValue("InputPromptDescription",&prompt);
             features.addArrayElement(&feature);
         }
+        PVPlistValue quickSearch(PVPlistValue::Dictionary),quickTitle(PVPlistValue::Dictionary);
+        quickTitle.setKeyValue("en","Search quick phrases");quickTitle.setKeyValue("zh_TW","搜尋快速短語");quickTitle.setKeyValue("zh_CN","搜索快速短语");
+        quickSearch.setKeyValue("Title",&quickTitle);quickSearch.setKeyValue("Action","QuickPhraseSearch");quickSearch.setKeyValue("RequiresInput","true");quickSearch.setKeyValue("IsVendorFeature","true");quickSearch.setKeyValue("InputPromptDescription",&hint);features.addArrayElement(&quickSearch);
 
         // Optional user snippets may only insert literal local text.
         PVPlistValue *userFeatures = _userOneKeyPlist->rootDictionary()->valueForKey("Features");

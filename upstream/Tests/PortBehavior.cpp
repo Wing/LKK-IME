@@ -26,15 +26,16 @@ public:
         if (name == "LKKSymbolGroups") return new std::vector<std::string>{"0\t標點符號"};
         if (name == "LKKSymbolGroup:0") return new std::vector<std::string>{"，","。","、"};
         if (name == "LKKQuickPhrases") return configuredPhrases ? new std::vector<std::string>{"測試短語"} : new std::vector<std::string>;
+        if (name == "LKKQuickPhrasesSearch:hello") return new std::vector<std::string>{"hello world"};
         if (name == "OneKeyDataCopy") {
             auto* data = new PVPlistValue(PVPlistValue::Dictionary);
             PVPlistValue features(PVPlistValue::Array);
-            for (const auto& action : {"EmojiBrowse","EmojiSearch","Calculator","OpenSymbols","QuickPhrases"}) {
+            for (const auto& action : {"EmojiBrowse","EmojiSearch","Calculator","OpenSymbols","QuickPhrases","QuickPhraseSearch"}) {
                 PVPlistValue feature(PVPlistValue::Dictionary);
                 feature.setKeyValue("Title",action);
                 feature.setKeyValue("Action",action);
                 feature.setKeyValue("IsVendorFeature","true");
-                if (std::string(action)=="EmojiSearch" || std::string(action)=="Calculator") feature.setKeyValue("RequiresInput","true");
+                if (std::string(action)=="EmojiSearch" || std::string(action)=="Calculator" || std::string(action)=="QuickPhraseSearch") feature.setKeyValue("RequiresInput","true");
                 if (std::string(action)=="Calculator") feature.setKeyValue("RecordsKeyStrokeOnly","true");
                 features.addArrayElement(&feature);
             }
@@ -66,6 +67,22 @@ static void require(bool condition, const char* message) {
 static bool press(PVLoaderContext& context, unsigned int key, unsigned int modifiers = 0) {
     OVKey event(new PVKeyImpl(key, modifiers));
     return context.handleKeyEvent(&event);
+}
+
+// Hand-authored, synthetic examples; no user text or corpus is read.
+static void measureCandidateBaseline(PVLoaderContext& context) {
+    using namespace Formosa::Mandarin;
+    const std::vector<std::pair<std::string,std::vector<std::string>>> corpus={
+        {"你好",{"ㄋㄧˇ","ㄏㄠˇ"}},{"台灣",{"ㄊㄞˊ","ㄨㄢ"}},{"今天",{"ㄐㄧㄣ","ㄊㄧㄢ"}},
+        {"明天",{"ㄇㄧㄥˊ","ㄊㄧㄢ"}},{"謝謝",{"ㄒㄧㄝˋ","ㄒㄧㄝˋ"}},{"工作",{"ㄍㄨㄥ","ㄗㄨㄛˋ"}},
+        {"會議",{"ㄏㄨㄟˋ","ㄧˋ"}},{"學習",{"ㄒㄩㄝˊ","ㄒㄧˊ"}},{"輸入法",{"ㄕㄨ","ㄖㄨˋ","ㄈㄚˇ"}},
+        {"電腦",{"ㄉㄧㄢˋ","ㄋㄠˇ"}},{"快樂",{"ㄎㄨㄞˋ","ㄌㄜˋ"}},{"朋友",{"ㄆㄥˊ","ㄧㄡˇ"}}
+    };
+    size_t exact=0;const auto* layout=BopomofoKeyboardLayout::StandardLayout();
+    for(const auto& sample:corpus){context.clear();for(const auto& reading:sample.second){auto syllable=BPMF::FromComposedString(reading);auto keys=layout->keySequenceFromSyllable(syllable);for(char key:keys)require(press(context,key),"Synthetic candidate key failed");if(!syllable.toneMarkerComponent())require(press(context,' '),"Synthetic first tone failed");}
+        const std::string actual=context.composingText()->composedText();if(actual==sample.first)exact++;else std::cout<<"METRIC: candidate mismatch expected="<<sample.first<<" actual="<<actual<<'\n';}
+    context.clear();std::cout<<"METRIC: synthetic phrase top prediction "<<exact<<"/"<<corpus.size()<<'\n';
+    require(exact==corpus.size(),"Known synthetic phrase baseline regressed");
 }
 
 static void setupUserDB(OVSQLiteConnection& db) {
@@ -171,6 +188,7 @@ int main(int argc, char** argv) {
         require(press(*context, OVKeyCode::Return), "Return not handled");
         require(context->composingText()->composedCommittedText() == "你好", "Commit failed");
         context->composingText()->finishCommit();
+        measureCandidateBaseline(*context);
 
         // The added suggestion must not alter native candidates or retain
         // any surrounding text: it is available only for a whole keyword.
@@ -280,6 +298,11 @@ int main(int argc, char** argv) {
         context->clear();service.resetState();emojiHook.configuredPhrases=true;
         require(press(*context,'`')&&press(*context,'5')&&browse->isInControl()&&press(*context,'1'),"Configured phrase selection failed");
         require(context->composingText()->composedCommittedText()=="測試短語"&&!service.ownsOneKeyEvents(),"Quick phrase commit failed");
+        context->composingText()->finishCommit();context->clear();
+        require(press(*context,'`')&&press(*context,'6')&&service.oneKeyTextQuery(),"Quick phrase search entry failed");service.setOneKeyLatin(true);
+        for(char key:std::string("hello"))require(press(*context,key),"Quick phrase search query failed");
+        require(press(*context,OVKeyCode::Return)&&browse->isInControl()&&!service.oneKeyEmojiGrid()&&press(*context,'1'),"Quick phrase search results failed");
+        require(context->composingText()->composedCommittedText()=="hello world"&&!service.ownsOneKeyEvents(),"Quick phrase search commit failed");
         context->composingText()->finishCommit();context->clear();
         require(press(*context,'`')&&service.ownsOneKeyEvents()&&press(*context,OVKeyCode::Esc)&&!service.ownsOneKeyEvents(),"Cancel must release modal event ownership");
         context->deactivate();

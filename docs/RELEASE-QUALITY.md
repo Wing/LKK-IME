@@ -13,6 +13,7 @@ personal dictionaries, typed text, credentials or private application content.
 - Inspect the updater's trusted origin, manifest validation, package integrity, user confirmation, and failure behavior using safe test fixtures. Verify a corrupted package is rejected.
 - Confirm offline typing, Emoji and local tools; observe only network destination metadata in controlled tests. Explicit update and exchange-rate fetches are the allowed network paths. No input text, dictionaries, history, stats or diagnostics may be uploaded.
 - Exercise invalid or oversized configuration imports using inert synthetic fixtures; confirm rejected imports leave prior state unchanged. Check privacy mode and local data preservation.
+- Exercise local scheduled backup, archive size and integrity bounds, profile-specific retention, private file permissions, partial writes, user-confirmed restore and migration. Review cloud export consent separately; no live SQLite synchronization.
 - Verify public security-reporting guidance and private vulnerability reporting availability. Publish a concise assessment and known limitations without disclosing user data.
 - In a disposable clean system, exercise uninstall cancellation and authorization, exact bundle/receipt removal, rejection of symlinked or mismatched paths, user-data retention and reinstall. Verify other accounts/input sources and unrelated files remain unchanged. Isolated file tests alone do not establish full uninstall acceptance.
 

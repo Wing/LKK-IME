@@ -94,12 +94,13 @@ bool YKAFOneKeyContext::showEmojiPanel(const string& request, bool groups, OVCan
         return true;
     }
     bool symbols=request.compare(0,14,"LKKSymbolGroup")==0;
-    m_emojiPanelMode = symbols ? (groups ? 4 : 3) : (request == "LKKQuickPhrases" || request.compare(0,13,"LKKLocalTool:")==0 ? 3 : (groups ? 1 : 2));
+    bool phrases=request=="LKKQuickPhrases"||request.compare(0,sizeof("LKKQuickPhrasesSearch:")-1,"LKKQuickPhrasesSearch:")==0;
+    m_emojiPanelMode = symbols ? (groups ? 4 : 3) : (phrases || request.compare(0,13,"LKKLocalTool:")==0 ? 3 : (groups ? 1 : 2));
     OVOneDimensionalCandidatePanel* panel = candidateService->useVerticalCandidatePanel();
     OVCandidateList* list = panel->candidateList();
     list->clear();
     for (const string& row : *rows) {
-        size_t separator = request=="LKKQuickPhrases" || (symbols&&!groups) ? string::npos : row.find('\t');
+        size_t separator = phrases || (symbols&&!groups) ? string::npos : row.find('\t');
         m_emojiValues.push_back(row.substr(0,separator));
         list->addCandidate(separator == string::npos ? row : (groups ? row.substr(separator+1) : row.substr(0,separator)+"  "+row.substr(separator+1)));
     }
@@ -325,11 +326,12 @@ bool YKAFOneKeyContext::handleKey(OVKey* key, OVTextBuffer* readingText, OVTextB
     }
 	
 	if (key->keyCode() == OVKeyCode::Return || key->keyCode() == OVKeyCode::Enter) {
-        if (m_invokingFeature && m_invokingFeature->stringValueForKey("Action") == "EmojiSearch") {
+        if (m_invokingFeature && (m_invokingFeature->stringValueForKey("Action") == "EmojiSearch" || m_invokingFeature->stringValueForKey("Action") == "QuickPhraseSearch")) {
             string query = m_loggingText;
+            bool phraseSearch=m_invokingFeature->stringValueForKey("Action")=="QuickPhraseSearch";
             readingText->clear();
             composingText->clear();
-            return showEmojiPanel("LKKEmojiSearch:" + query, false, candidateService, loaderService);
+            return showEmojiPanel((phraseSearch?"LKKQuickPhrasesSearch:":"LKKEmojiSearch:") + query, false, candidateService, loaderService);
         }
         if (m_invokingFeature) {
             string action=m_invokingFeature->stringValueForKey("Action");
@@ -434,7 +436,7 @@ bool YKAFOneKeyContext::candidateSelected(OVCandidateService* candidateService, 
 
     m_loggingUserInput = true;
     loaderService->setOneKeyEventOwnership(true);
-    loaderService->setOneKeyTextQuery(m_invokingFeature->stringValueForKey("Action")=="EmojiSearch");
+    loaderService->setOneKeyTextQuery(m_invokingFeature->stringValueForKey("Action")=="EmojiSearch"||m_invokingFeature->stringValueForKey("Action")=="QuickPhraseSearch");
     if(m_invokingFeature->stringValueForKey("Action")=="Currency") loaderService->loaderSpecificDataObjectForName("LKKCurrencyRefresh");
     string lstr;
     

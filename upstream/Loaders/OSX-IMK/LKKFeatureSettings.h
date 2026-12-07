@@ -43,6 +43,13 @@ static NSDictionary *LKKValidatedTheme(id theme) {
     if((MAX(a,b)+0.05)/(MIN(a,b)+0.05)<4.5 || 1.05/(h+0.05)<4.5) return nil;
     return @{@"Background":LKKHexColor(bg),@"Foreground":LKKHexColor(fg),@"Accent":LKKHexColor(accent)};
 }
+static NSArray *LKKThemePresets(void) {
+    return @[@{@"Name":@"經典紫",@"Background":@"20162D",@"Foreground":@"FFFFFF",@"Accent":@"603A91"},
+             @{@"Name":@"天使淺紫",@"Background":@"F6F0FF",@"Foreground":@"30214F",@"Accent":@"5B3B92"},
+             @{@"Name":@"惡魔深紫",@"Background":@"1B1525",@"Foreground":@"F5EEFF",@"Accent":@"452B72"},
+             @{@"Name":@"深海藍",@"Background":@"0C2030",@"Foreground":@"EAF5FF",@"Accent":@"235E83"},
+             @{@"Name":@"墨黑",@"Background":@"151515",@"Foreground":@"FFFFFF",@"Accent":@"474747"}];
+}
 static NSColor *LKKThemeColor(NSString *key,NSColor *fallback) {
     id theme=LKKFeatureValue(@"Theme",@{}); return LKKColorFromHex([theme isKindOfClass:[NSDictionary class]]?theme[key]:nil) ?: fallback;
 }

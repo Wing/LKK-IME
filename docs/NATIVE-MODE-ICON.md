@@ -20,7 +20,14 @@ light/dark re-selection will work on LKK's supported macOS versions.
 - Ensure transitions preserve composition, candidate selection, Shift shortcuts, automatic input-source selection, committed text and spacing state. Verify both native and web editors.
 - If unsupported, keep B and A as available alternatives. No global menu-bar setting changes or signed-bundle mutations.
 
-Status: documentation and public API research complete; runtime prototype remains unvalidated.
+Build the isolated four-mode metadata probe using
+`bash scripts/build-native-mode-probe.sh /path/to/built/LKK.app`. It creates a
+separate development bundle under `build/`, with four rectangular TIFF mode
+icons and a no-conversion controller returning the public mode dictionary.
+The script does not register, launch or install the probe. The probe is not
+included in the release package.
+
+Status: documentation, public API research and unregistered build prototype complete; runtime registration and behavior remain unvalidated.
 On the development Mac, read-only TIS enumeration identifies LKK as
 `TISTypeKeyboardInputMethodWithoutModes`, while the built-in Traditional Chinese
 source has a mode-enabled parent and separate `TISTypeKeyboardInputMode` rows.

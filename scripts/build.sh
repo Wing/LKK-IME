@@ -43,6 +43,8 @@ xcrun clang -arch arm64 -fblocks -framework Cocoa "$ROOT/upstream/Tests/LocalToo
 build/local-tools-test
 xcrun clang -arch arm64 -fblocks -framework Cocoa -framework Carbon "$ROOT/upstream/Tests/UninstallPlanTest.m" -o build/uninstall-plan-test
 build/uninstall-plan-test
+xcrun clang -arch arm64 -fblocks -framework Cocoa -lsqlite3 "$ROOT/upstream/Tests/BackupStoreTest.m" -o build/backup-store-test
+build/backup-store-test
 mkdir -p "$APP/Contents/Resources/Licenses"
 cp LICENSE "$APP/Contents/Resources/"
 cp docs/THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"

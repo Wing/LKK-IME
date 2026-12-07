@@ -47,3 +47,16 @@ and app identifiers; keep them private.
 
 AI features are not included. Any future network-backed feature requires an
 explicit privacy review.
+
+Automatic local archives are opt-in and paused by privacy mode. They contain
+portable settings and a vocabulary/learning export, not typed text logs, aggregate
+statistics or Emoji recents. Files are owner-readable/writable only when created;
+the archive digest detects corruption but is not encryption or authentication.
+Manual export can target a location chosen by the user, including iCloud Drive.
+The operating system or selected service may synchronize that file; LKK does not
+perform continuous cloud synchronization or send user data itself.
+
+自動備份預設關閉，隱私模式暫停自動備份。備份包含個人詞庫、學習資料及可攜設定，
+不含輸入文字紀錄、字數統計及 Emoji 最近使用紀錄。檔案建立時僅限帳號本人讀寫，
+校驗值用來偵測損壞，並非加密。手動匯出可由使用者選擇 iCloud Drive 等位置，
+系統或該服務可能同步檔案；LKK 不會自行上傳或持續同步。
