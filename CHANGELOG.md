@@ -2,6 +2,11 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
+## 0.3.9 — Unreleased
+
+- Render Chinese and English mode glyphs using actual ink bounds for optical centering; synchronize the companion badge with angel/devil appearance.
+- Add an opt-in unified wing and mode capsule for menu bars where the native input-source item is hidden. Preserve the native system item and offer a matching companion badge as the default fallback.
+
 ## 0.3.8 — Unreleased
 
 - Use the focused One-Key selector for symbol categories and individual symbols, including keyboard and mouse selection.

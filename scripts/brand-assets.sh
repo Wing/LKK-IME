@@ -44,6 +44,11 @@ cp "$WORK/phrase-angel.png" "$PHRASE/LKKBrandAngel.png"
 cp "$WORK/phrase-devil.png" "$PHRASE/LKKBrandDevil.png"
 mkdir -p "$RES/Brand"
 cp "$SOURCE/"*.svg "$RES/Brand/"
+for name in menu-angel menu-devil; do
+  # Render approved wing paths in white, without changing the source artwork.
+  sed 's/#000000/#FFFFFF/g' "$SOURCE/$name.svg" > "$WORK/$name.svg"
+  sips -s format png "$WORK/$name.svg" --out "$RES/Brand/$name.png" >/dev/null
+done
 # The legacy NIB image is a static fallback; the About controller loads its
 # approved local vector animation only while displaying the About window.
 sips -s format jpeg "$WORK/app-angel.png" --out "$RES/About.jpg" >/dev/null

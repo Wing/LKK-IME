@@ -14,6 +14,7 @@
 #import "LFUtilities.h"
 #import "LKKFeatureSettings.h"
 #import "LKKBrandAppearance.h"
+#import "LKKModeIcon.h"
 #import <Carbon/Carbon.h>
 
 static NSUInteger LKKCharacterKind(unichar c) {
@@ -83,15 +84,10 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     if(visible)LKKDisplayedEnglish=english;
     if(!visible){if(LKKModeIndicator){[[NSStatusBar systemStatusBar] removeStatusItem:LKKModeIndicator];[LKKModeIndicator release];LKKModeIndicator=nil;}return;}
     if(!LKKModeIndicator)LKKModeIndicator=[[[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength] retain];
-    // The system already shows the LKK wing. Draw only a compact, adaptive
-    // rounded mode badge, with no duplicate brand or square-bracket text.
-    NSImage *badge=[NSImage imageWithSize:NSMakeSize(22,17) flipped:NO drawingHandler:^BOOL(NSRect frame){
-        [[NSColor blackColor] setStroke];
-        NSBezierPath *outline=[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(frame,0.9,1.0) xRadius:4 yRadius:4];outline.lineWidth=1.05;[outline stroke];
-        NSString *glyph=english?@"A":@"中";
-        NSDictionary *attrs=@{NSFontAttributeName:[NSFont systemFontOfSize:12 weight:NSFontWeightSemibold],NSForegroundColorAttributeName:[NSColor blackColor]};
-        NSSize size=[glyph sizeWithAttributes:attrs];[glyph drawAtPoint:NSMakePoint((frame.size.width-size.width)/2,(frame.size.height-size.height)/2) withAttributes:attrs];return YES;
-    }];[badge setTemplate:YES];
+    // Keep the native input-source item intact. Integrated style is opt-in
+    // for users who have moved that system item to the menu-bar hidden area.
+    BOOL integrated=[LKKFeatureValue(@"MenuIconStyle",@"companion") isEqual:@"integrated"];
+    NSImage *badge=LKKModeIcon(LKKBrandIsDevil(),english,integrated);
     LKKModeIndicator.button.image=badge;
     LKKModeIndicator.button.imagePosition=NSImageOnly;
     LKKModeIndicator.button.title=@"";
@@ -102,6 +98,8 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:row[0] action:NSSelectorFromString(row[1]) keyEquivalent:@""] autorelease];item.target=[OpenVanillaController class];if([row[1] isEqual:@"statusPrivacy:"])item.state=LKKPrivacyMode()?NSControlStateValueOn:NSControlStateValueOff;[menu addItem:item];
     }
     LKKModeIndicator.menu=menu;
+    [menu addItem:[NSMenuItem separatorItem]];
+    NSMenuItem *style=[[[NSMenuItem alloc] initWithTitle:integrated?@"使用同色狀態徽章（A）":@"使用一體羽翼圖示（B）…" action:@selector(statusIconStyle:) keyEquivalent:@""] autorelease];style.target=[OpenVanillaController class];[menu addItem:style];
 }
 
 @implementation OpenVanillaController
@@ -109,6 +107,11 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 + (BOOL)hasFocusedTool { PVLoaderService *service=[OpenVanillaLoader sharedLoaderService];return LKKToolOwner != nil || (service && service->ownsOneKeyEvents()); }
 + (void)statusToggle:(id)sender { if(OVCActiveContext) [OVCActiveContext toggleEnglishAction:sender]; }
 + (void)statusPrivacy:(id)sender { LKKSetFeatureValue(@"PrivacyMode",@(!LKKPrivacyMode()));[self refreshModeIndicator]; }
++ (void)statusIconStyle:(id)sender {
+    BOOL integrated=[LKKFeatureValue(@"MenuIconStyle",@"companion") isEqual:@"integrated"];
+    if(!integrated){NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.messageText=@"使用一體羽翼圖示";alert.informativeText=@"macOS 原生輸入法圖示由系統管理。若已將該圖示移至選單列隱藏區，可使用一體圖示以避免重複。LKK 不會更改系統選單列設定。";[alert addButtonWithTitle:@"使用一體圖示"];[alert addButtonWithTitle:@"取消"];if([alert runModal]!=NSAlertFirstButtonReturn)return;}
+    LKKSetFeatureValue(@"MenuIconStyle",integrated?@"companion":@"integrated");[self refreshModeIndicator];
+}
 + (void)statusPreferences:(id)sender { [[NSWorkspace sharedWorkspace] openFile:[[[NSBundle mainBundle] sharedSupportPath] stringByAppendingPathComponent:@"Preferences.app"]]; }
 - (void)togglePrivacyAction:(id)sender { LKKSetFeatureValue(@"PrivacyMode",@(!LKKPrivacyMode())); [CVNotifyController notify:LKKPrivacyMode()?@"隱私模式：開啟":@"隱私模式：關閉"]; }
 - (void)toggleEnglishAction:(id)sender { if(OVCActiveContextSender){LKKSetFeatureValue(@"ShiftToggle",@YES);[self lkkToggleEnglish:NO sender:OVCActiveContextSender];} }

@@ -19,9 +19,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleVersion</key>
-    <string>0.3.8</string>
+    <string>0.3.9</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.3.8</string>
+	<string>0.3.9</string>
 	<key>InputMethodConnectionName</key>
 	<string>LKK_Connection</string>
 	<key>InputMethodServerControllerClass</key>

@@ -120,7 +120,8 @@ Tap and release Shift to toggle LKK's internal English mode when enabled;
 if an app does not forward modifier events, use LKK's menu or the system's
 own input-source toggle. No global keyboard monitor is required. Caps
 Lock remains managed by macOS. LKK's separate status item follows the selected
-mode and displays a compact rounded `中` or `A` badge while LKK is selected; the separate system input-source wing is not duplicated.
+mode and displays a compact, brand-colored `中` or `A` badge while LKK is selected; the separate system input-source wing is not duplicated.
+To use the combined wing and mode capsule (B), first move the native input-source item to the hidden menu-bar area using macOS controls, then select the integrated icon from the mode badge menu. Its wing and colors follow the Angel/Devil setting. Select the companion badge (A) from the same menu to revert. LKK does not redecorate or hide the system item itself.
 If macOS places the status item in the hidden menu-bar section, expand it and Command-drag the LKK item into the visible area.
 Opening Currency Conversion refreshes the fixed TWD reference table if the
 cache is older than two hours. The request contains no input or amount.

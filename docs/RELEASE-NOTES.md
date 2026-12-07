@@ -1,6 +1,6 @@
 # 發布說明 / Release notes
 
-## 繁體中文 — 0.3.8 開發版
+## 繁體中文 — 0.3.9 開發版
 
 LKK 延續 Yahoo! KeyKey 的經典組字、選字與標點操作，在 Apple Silicon 上提供原生輸入法及選用的現代功能。
 
@@ -8,12 +8,13 @@ LKK 延續 Yahoo! KeyKey 的經典組字、選字與標點操作，在 Apple Sil
 - 智慧輸入、Emoji、快速短語、一點通工具、隱私模式。
 - 天使／惡魔外觀、候選窗主題、設定及詞庫備份。
 - 符號表統一使用一點通焦點選擇器；快速短語清單為空時直接開啟編輯器，已有短語則提供選單。
+- 中英狀態徽章採品牌配色與字形置中，隨天使／惡魔外觀更新。可從徽章選單選用一體式羽翼膠囊；請先將 macOS 原生輸入法圖示移至選單列隱藏區，以免重複。LKK 不會自動更改系統選單列設定。
 
 一點通已通過原生 TextEdit 與離線 WebKit 編輯器的計算、方向鍵、Enter、取消及焦點恢復測試；其他 App（包括 Teams）仍需實際使用驗證。尚未完成 Developer ID 簽署、公證及乾淨環境驗收，不是正式公開安裝版本。原始商業詞庫未包含，排序可能不同；倉頡與簡易需要社群實際驗證。部分 App 的修飾鍵轉送行為可能不同。
 
 參閱[使用說明](USER-GUIDE-zh-TW.md)及[變更紀錄](../CHANGELOG.md)。
 
-## English — 0.3.8 development build
+## English — 0.3.9 development build
 
 LKK preserves classic KeyKey composition, candidate selection and punctuation on Apple Silicon, with optional modern input features.
 
@@ -21,6 +22,7 @@ LKK preserves classic KeyKey composition, candidate selection and punctuation on
 - Smart input, Emoji, snippets, One-Key tools and privacy mode.
 - Angel/devil appearance, candidate themes, settings and vocabulary backups.
 - Use the focused One-Key selector for symbols; open the phrase editor when the quick phrase list is empty, otherwise show the configured phrases.
+- Center mode glyphs by ink bounds and synchronize the companion badge with brand appearance. Opt into the combined wing capsule after hiding the native input-source item via macOS menu-bar controls. LKK does not change system menu-bar settings.
 
 One-Key passed calculation, arrow/Return isolation, cancellation and focus restoration tests in TextEdit and an offline WebKit editor. Other applications, including Teams, require real-world validation. Developer ID signing, notarization and clean-system acceptance remain pending. This is not a public production installer. The proprietary vocabulary is not included; ranking may differ. Cangjie and Simplex need community testing. Modifier-key delivery varies by application.
 

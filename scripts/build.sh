@@ -33,8 +33,8 @@ cp "$SRC/Distributions/Takao/CookedDatabase/KeyKey.db" "$TEST_DIR/model.db"
 build/port-behavior-test "$TEST_DIR/model.db" "$TEST_DIR"
 xcrun clang -arch arm64 -fblocks -framework Foundation "$ROOT/upstream/Tests/UpdateManifestTest.m" -o build/update-manifest-test
 build/update-manifest-test
-xcrun clang -arch arm64 -fblocks -framework Cocoa "$ROOT/upstream/Tests/BrandAppearanceTest.m" -o build/brand-appearance-test
-build/brand-appearance-test
+xcrun clang -arch arm64 -fblocks -framework Cocoa -framework CoreText "$ROOT/upstream/Tests/BrandAppearanceTest.m" -o build/brand-appearance-test
+build/brand-appearance-test "$APP/Contents/Resources/Brand"
 xcrun clang++ -arch arm64 -std=c++11 -include unistd.h -F"$PRODUCTS" -I"$SRC/ModulePackages/YKAFWordCount" "$SRC/Tests/WordCountTest.cpp" "$SRC/ModulePackages/YKAFWordCount/YKAFWordCount.cpp" "$PRODUCTS/libPlainVanilla.a" "$PRODUCTS/libOpenVanilla.a" -framework Foundation -lsqlite3 -lz -o build/word-count-test
 build/word-count-test
 xcrun clang -arch arm64 -fblocks -framework Cocoa -framework CoreText "$ROOT/upstream/Tests/EmojiCatalogTest.m" -o build/emoji-catalog-test
