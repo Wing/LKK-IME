@@ -9,6 +9,7 @@ Feature proposals must not silently alter normal typing or transmit input.
   trusted update delivery, clean install, upgrade, restart and data preservation.
 - Publish the immutable package and matching SHA-256 manifest together.
 - Document the tested application matrix and known input-mode limitations.
+- Complete [security and performance acceptance](RELEASE-QUALITY.md) on the final signed build.
 
 ## Candidate quality / 候選詞品質
 
@@ -19,7 +20,7 @@ personalization; a measured licensed corpus may improve quality later.
 0.3 adds cache eviction correctness, opt-in phonetic fallback, optional English
 switching/spacing, privacy controls, skin-tone preference, local utilities, theme
 exchange, settings migration, and monthly aggregate review. Next: measured
-ranking quality, broader client compatibility, grid picker, dynamic mode icon
+ranking quality, broader client compatibility, grid refinement, native dynamic mode icon
 through supported macOS mechanisms, and more complete typing-session tests.
 
 ## Emoji (development implementation)
@@ -30,9 +31,17 @@ emoji and CLDR Traditional Chinese annotations, handle variation selectors,
 ZWJ sequences and skin-tone variants, and filter or annotate unsupported
 sequences according to the macOS rendering capability. Rank normal text first
 by default; explicit repeated emoji choices may affect local ranking.
-All data and recents remain local. The initial implementation uses paginated
-native candidate lists for keyword and category selection; a graphical grid
-is a potential later extension.
+All data, favorites and recents remain local. The picker uses a paginated grid
+for Emoji results and the existing focused One-Key interaction. See the
+[catalog update process](EMOJI-DATA.md).
+
+## Native menu icon / 原生選單圖示
+
+The current B capsule is a separate dynamic status item; it does not replace
+the system-managed input-source icon. An experimental native mode design may
+use the public InputMethodKit mode dictionary and per-mode icon metadata.
+See [native icon research](NATIVE-MODE-ICON.md). Keep the existing behavior
+until an isolated prototype passes compatibility and mode-transition tests.
 
 ## Long-term ideas / 長期構想
 

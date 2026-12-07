@@ -47,7 +47,7 @@ static NSColor *LKKThemeColor(NSString *key,NSColor *fallback) {
     id theme=LKKFeatureValue(@"Theme",@{}); return LKKColorFromHex([theme isKindOfClass:[NSDictionary class]]?theme[key]:nil) ?: fallback;
 }
 static NSArray *LKKPortableKeys(void) {
-    return @[@"EmojiSuggestions",@"EmojiSkinTone",@"Shortcuts",@"CandidateAppearance",@"CandidateFontSize",@"QuickPhrases",@"CustomSymbols",@"FavoriteSymbols",@"AppProfiles",@"PrivacyMode",@"ShiftToggle",@"TemporaryEnglish",@"SmartSpacing",@"SmartPunctuation",@"PhoneticTolerance",@"Theme",@"Animations"];
+    return @[@"EmojiSuggestions",@"EmojiSkinTone",@"EmojiFavorites",@"Shortcuts",@"CandidateAppearance",@"CandidateFontSize",@"QuickPhrases",@"CustomSymbols",@"FavoriteSymbols",@"AppProfiles",@"PrivacyMode",@"ShiftToggle",@"TemporaryEnglish",@"SmartSpacing",@"SmartPunctuation",@"PhoneticTolerance",@"Theme",@"Animations"];
 }
 static BOOL LKKEmojiSuggestionsEnabled(void) {
     NSString *override = [LKKFrontAppProfile() objectForKey:@"Emoji"];

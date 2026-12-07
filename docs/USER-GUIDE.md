@@ -57,7 +57,7 @@ ranking. Suggestions can be disabled.
 
 One-Key offers Emoji search (type a Chinese or English keyword and press
 Enter after committing the query), categories, recent selections, and local
-quick phrases. Unicode Emoji 17.0 and CLDR 48 data are bundled, and only
+quick phrases. Emoji results use a ten-item grid with arrow navigation, Page Up/Down, number keys, Enter, mouse selection and an independent star button for explicit favorites. Recent, frequent and favorite categories are local. Unicode Emoji 18.0 and CLDR 49 data are bundled, and only
 sequences that shape to a supported Apple Color Emoji glyph are offered.
 Search text is not stored.
 

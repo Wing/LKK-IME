@@ -112,6 +112,7 @@ bool YKAFOneKeyContext::showEmojiPanel(const string& request, bool groups, OVCan
     panel->show();
     panel->yieldToCandidateEventHandler();
     loaderService->setOneKeyEventOwnership(true);
+    loaderService->setOneKeyEmojiGrid(m_emojiPanelMode == 2);
     return true;
 }
 

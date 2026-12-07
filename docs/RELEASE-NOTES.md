@@ -1,11 +1,12 @@
 # 發布說明 / Release notes
 
-## 繁體中文 — 0.3.9 開發版
+## 繁體中文 — 0.4.0 開發版
 
 LKK 延續 Yahoo! KeyKey 的經典組字、選字與標點操作，在 Apple Silicon 上提供原生輸入法及選用的現代功能。
 
 - 好打注音、傳統注音、倉頡與簡易；本機詞庫與學習。
 - 智慧輸入、Emoji、快速短語、一點通工具、隱私模式。
+- Emoji 網格選擇器、最近使用、常用及收藏；更新至 Unicode Emoji 18.0 與 CLDR 49，仍以系統字型實際支援為準。
 - 天使／惡魔外觀、候選窗主題、設定及詞庫備份。
 - 符號表統一使用一點通焦點選擇器；快速短語清單為空時直接開啟編輯器，已有短語則提供選單。
 - 中英狀態徽章採品牌配色與字形置中，隨天使／惡魔外觀更新。可從徽章選單選用一體式羽翼膠囊；請先將 macOS 原生輸入法圖示移至選單列隱藏區，以免重複。LKK 不會自動更改系統選單列設定。
@@ -14,12 +15,13 @@ LKK 延續 Yahoo! KeyKey 的經典組字、選字與標點操作，在 Apple Sil
 
 參閱[使用說明](USER-GUIDE-zh-TW.md)及[變更紀錄](../CHANGELOG.md)。
 
-## English — 0.3.9 development build
+## English — 0.4.0 development build
 
 LKK preserves classic KeyKey composition, candidate selection and punctuation on Apple Silicon, with optional modern input features.
 
 - Smart Mandarin, Traditional Mandarin, Cangjie and Simplex; local vocabulary and learning.
 - Smart input, Emoji, snippets, One-Key tools and privacy mode.
+- Emoji grid, recents, frequently used items and favorites; pinned Emoji 18.0 / CLDR 49 with system glyph checks.
 - Angel/devil appearance, candidate themes, settings and vocabulary backups.
 - Use the focused One-Key selector for symbols; open the phrase editor when the quick phrase list is empty, otherwise show the configured phrases.
 - Center mode glyphs by ink bounds and synchronize the companion badge with brand appearance. Opt into the combined wing capsule after hiding the native input-source item via macOS menu-bar controls. LKK does not change system menu-bar settings.

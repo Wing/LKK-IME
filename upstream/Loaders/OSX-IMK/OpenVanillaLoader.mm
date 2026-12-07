@@ -99,7 +99,7 @@ public:
         }
         if (name == "LKKEmojiGroups") {
             vector<string> *result = new vector<string>;
-            for (NSString *group in [@[@"Recent"] arrayByAddingObjectsFromArray:LKKEmojiGroups()]) {
+            for (NSString *group in [@[@"Recent",@"Frequent",@"Favorites"] arrayByAddingObjectsFromArray:LKKEmojiGroups()]) {
                 NSString *label = [NSString stringWithFormat:@"%@\t%@",group,LFLSTR(group)];
                 result->push_back([label UTF8String]);
             }
@@ -122,6 +122,8 @@ public:
                     result->push_back([label UTF8String]);
                 }
             }
+            if(browse && result->empty() && [@[@"Recent",@"Frequent",@"Favorites"] containsObject:argument])
+                [CVNotifyController notify:@"尚無 Emoji 紀錄或收藏。請先選擇 Emoji 或點選星號加入收藏。"];
             return result;
         }
         if (name == "LKKQuickPhrases") {

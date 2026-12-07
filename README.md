@@ -16,7 +16,7 @@ LKK 是源自 Yahoo! KeyKey 的開源繁體中文輸入法。出於對經典輸�
 - 保留好打注音、傳統注音、倉頡、簡易及原版組字、選字、翻頁、標點操作。
 - Apple Silicon 原生建置、本機詞庫與個人化學習、詞庫與設定遷移。
 - 選用的中英切換、智慧間距、注音容錯、成對標點及隱私模式。
-- Emoji 中文候選、搜尋、分類、最近使用、膚色偏好。
+- Emoji 中文候選、網格選擇器、搜尋、分類、最近使用、常用、收藏及膚色偏好。
 - 一點通：快速短語、符號、計算、單位及匯率換算、Unicode 字元。
 - 天使／惡魔 Logo、候選窗主題、即時預覽、個別 App 設定、本機統計。
 
@@ -58,7 +58,7 @@ LKK is an open-source Traditional Chinese input method derived from Yahoo! KeyKe
 - Original Smart Mandarin, Traditional Mandarin, Cangjie and Simplex, including composition, candidate navigation and punctuation.
 - Native Apple Silicon build, local vocabulary and learning, vocabulary and settings migration.
 - Optional Chinese/English switching, smart spacing, phonetic fallback, paired punctuation and privacy mode.
-- Emoji suggestions, search, categories, recents and skin-tone preference.
+- Emoji suggestions, grid picker, search, categories, recents, frequent items, favorites and skin-tone preference.
 - One-Key utilities: snippets, symbols, calculations, unit and currency conversions, Unicode characters.
 - Angel/devil branding, candidate themes and previews, per-app preferences and local statistics.
 

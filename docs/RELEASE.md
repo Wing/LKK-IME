@@ -16,7 +16,7 @@ keys, Apple credentials or developer-account secrets.
    installation. Confirm input source registration and user data preservation.
    Verify One-Key keyboard focus, cancellation and commit across native and
    web-based editors; confirm Shift mode switching and ordinary shortcuts.
-   Complete a security/privacy review, verify all license texts in the
+   Complete the [security, privacy and performance acceptance](RELEASE-QUALITY.md), verify all license texts in the
    distribution, and reconcile the user guides, changelog and release notes.
 5. Publish the verified package, release notes and SHA-256; update
    `version.json` only after the matching release asset is available.

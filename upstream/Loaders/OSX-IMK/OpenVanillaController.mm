@@ -15,6 +15,7 @@
 #import "LKKFeatureSettings.h"
 #import "LKKBrandAppearance.h"
 #import "LKKModeIcon.h"
+#import "LKKEmojiCatalog.h"
 #import <Carbon/Carbon.h>
 
 static NSUInteger LKKCharacterKind(unichar c) {
@@ -43,6 +44,7 @@ static BOOL LKKIsSelectedInputSource(void) {
 - (void)lkkToolPanelResigned;
 - (void)lkkToolPanelChoose:(NSString *)key;
 - (void)lkkCloseToolPanel:(BOOL)cancel;
+- (BOOL)lkkToolOriginValid;
 @end
 
 // This panel receives only its own window events. No event tap, global
@@ -50,32 +52,55 @@ static BOOL LKKIsSelectedInputSource(void) {
 @interface LKKFocusedPanel : NSPanel <NSWindowDelegate> {
     OpenVanillaController *_toolOwner;
     NSMutableArray *_keys;
+    NSArray *_emojiRows;
 }
 - (void)setToolOwner:(OpenVanillaController *)owner;
-- (void)renderTitle:(NSString *)title detail:(NSString *)detail input:(NSString *)input rows:(NSArray *)rows keys:(NSArray *)keys highlighted:(NSInteger)highlighted page:(NSString *)page;
+- (void)renderTitle:(NSString *)title detail:(NSString *)detail input:(NSString *)input rows:(NSArray *)rows keys:(NSArray *)keys highlighted:(NSInteger)highlighted page:(NSString *)page emojiGrid:(BOOL)emojiGrid;
 @end
 @implementation LKKFocusedPanel
 - (BOOL)canBecomeKeyWindow { return YES; }
 - (BOOL)canBecomeMainWindow { return NO; }
 - (void)setToolOwner:(OpenVanillaController *)owner { if(_toolOwner!=owner){[_toolOwner release];_toolOwner=[owner retain];} }
-- (void)dealloc { [_toolOwner release];[_keys release]; [super dealloc]; }
+- (void)dealloc { [_toolOwner release];[_keys release];[_emojiRows release]; [super dealloc]; }
 - (void)sendEvent:(NSEvent *)event {
     if(event.type==NSKeyDown||event.type==NSKeyUp||event.type==NSFlagsChanged){[_toolOwner lkkToolPanelEvent:event];return;}
     [super sendEvent:event];
 }
 - (void)windowDidResignKey:(NSNotification *)notification { [_toolOwner lkkToolPanelResigned]; }
 - (void)choose:(NSButton *)button { if(button.tag>=0&&(NSUInteger)button.tag<_keys.count)[_toolOwner lkkToolPanelChoose:_keys[button.tag]]; }
-- (void)renderTitle:(NSString *)title detail:(NSString *)detail input:(NSString *)input rows:(NSArray *)rows keys:(NSArray *)keys highlighted:(NSInteger)highlighted page:(NSString *)page {
+- (void)favoriteEmoji:(NSButton *)button {
+    if(![_toolOwner lkkToolOriginValid] || button.tag<0 || (NSUInteger)button.tag>=_emojiRows.count)return;
+    NSString *emoji=_emojiRows[button.tag];
+    if(!emoji.length)return;
+    BOOL favorite=LKKToggleEmojiFavorite(emoji);button.title=favorite?@"★":@"☆";
+    button.toolTip=favorite?@"移除收藏":@"加入收藏";
+    [button setAccessibilityLabel:button.toolTip];
+}
+- (void)renderTitle:(NSString *)title detail:(NSString *)detail input:(NSString *)input rows:(NSArray *)rows keys:(NSArray *)keys highlighted:(NSInteger)highlighted page:(NSString *)page emojiGrid:(BOOL)emojiGrid {
     [_keys release];_keys=[keys mutableCopy];
-    CGFloat width=460, inputHeight=input?55:0, detailHeight=detail.length?36:0, height=80+inputHeight+detailHeight+rows.count*32;
+    [_emojiRows release];_emojiRows=nil;
+    CGFloat width=460, inputHeight=input?55:0, detailHeight=detail.length?36:0, height=80+inputHeight+detailHeight+(emojiGrid?((rows.count+4)/5)*84:rows.count*32);
     NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,width,height)] autorelease];
     [self setContentSize:NSMakeSize(width,height)];
-    NSTextField *heading=[NSTextField labelWithString:title.length?title:@"一點通"];heading.font=[NSFont systemFontOfSize:19 weight:NSFontWeightSemibold];heading.frame=NSMakeRect(16,height-36,width-32,26);[view addSubview:heading];
+    NSTextField *heading=[NSTextField labelWithString:emojiGrid?@"Emoji 選擇器":(title.length?title:@"一點通")];heading.font=[NSFont systemFontOfSize:19 weight:NSFontWeightSemibold];heading.frame=NSMakeRect(16,height-36,width-32,26);[view addSubview:heading];
     CGFloat y=height-42;
     if(input){y-=inputHeight;NSTextField *field=[NSTextField labelWithString:input.length?input:@"請輸入內容…"];field.font=[NSFont systemFontOfSize:20 weight:NSFontWeightMedium];field.textColor=input.length?[NSColor labelColor]:[NSColor secondaryLabelColor];field.drawsBackground=YES;field.backgroundColor=[NSColor controlBackgroundColor];field.frame=NSMakeRect(16,y+10,width-32,40);[view addSubview:field];}
     if(detail.length){y-=detailHeight;NSTextField *hint=[NSTextField wrappingLabelWithString:detail];hint.font=[NSFont systemFontOfSize:13];hint.textColor=[NSColor secondaryLabelColor];hint.frame=NSMakeRect(16,y,width-32,detailHeight);[view addSubview:hint];}
-    for(NSUInteger i=0;i<rows.count;i++){y-=32;NSButton *button=[NSButton buttonWithTitle:[NSString stringWithFormat:@"%@  %@",keys[i],rows[i]] target:self action:@selector(choose:)];button.tag=i;button.alignment=NSTextAlignmentLeft;button.bezelStyle=NSBezelStyleRounded;button.font=[NSFont systemFontOfSize:16];button.frame=NSMakeRect(16,y,width-32,29);if((NSInteger)i==highlighted)button.bezelColor=[NSColor controlAccentColor];[view addSubview:button];}
-    NSTextField *footer=[NSTextField labelWithString:page.length?[NSString stringWithFormat:@"%@ · ↑ ↓ 翻選 · Enter 確認 · Esc 取消",page]:@"Enter 確認 · Esc 取消"];footer.textColor=[NSColor secondaryLabelColor];footer.font=[NSFont systemFontOfSize:12];footer.frame=NSMakeRect(16,10,width-32,24);[view addSubview:footer];
+    if(emojiGrid){
+        NSMutableArray *emojis=[NSMutableArray array];NSArray *favorites=LKKEmojiFavorites();
+        for(NSUInteger i=0;i<rows.count;i++){
+            NSString *row=rows[i];NSRange separator=[row rangeOfString:@"  "];
+            NSString *emoji=separator.location==NSNotFound?row:[row substringToIndex:separator.location];
+            NSString *name=separator.location==NSNotFound?row:[row substringFromIndex:NSMaxRange(separator)];[emojis addObject:emoji];
+            CGFloat x=16+(i%5)*86, top=y-(i/5)*84;
+            NSButton *tile=[NSButton buttonWithTitle:emoji target:self action:@selector(choose:)];tile.tag=i;tile.bezelStyle=NSBezelStyleRounded;tile.font=[NSFont fontWithName:@"Apple Color Emoji" size:28]?:[NSFont systemFontOfSize:28];tile.frame=NSMakeRect(x,top-54,82,52);tile.toolTip=name;[tile setAccessibilityLabel:name];if((NSInteger)i==highlighted)tile.bezelColor=[NSColor controlAccentColor];[view addSubview:tile];
+            NSTextField *caption=[NSTextField labelWithString:[NSString stringWithFormat:@"%@ · %@",keys[i],name]];caption.font=[NSFont systemFontOfSize:11];caption.textColor=[NSColor secondaryLabelColor];caption.alignment=NSTextAlignmentCenter;caption.lineBreakMode=NSLineBreakByTruncatingTail;caption.frame=NSMakeRect(x,top-73,82,17);[view addSubview:caption];
+            BOOL favorite=[favorites containsObject:emoji];NSButton *star=[NSButton buttonWithTitle:favorite?@"★":@"☆" target:self action:@selector(favoriteEmoji:)];star.tag=i;star.bordered=NO;star.font=[NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];star.contentTintColor=[NSColor systemOrangeColor];star.frame=NSMakeRect(x+57,top-25,23,23);star.toolTip=favorite?@"移除收藏":@"加入收藏";[star setAccessibilityLabel:star.toolTip];[view addSubview:star];
+        }
+        _emojiRows=[emojis copy];
+    }else for(NSUInteger i=0;i<rows.count;i++){y-=32;NSButton *button=[NSButton buttonWithTitle:[NSString stringWithFormat:@"%@  %@",keys[i],rows[i]] target:self action:@selector(choose:)];button.tag=i;button.alignment=NSTextAlignmentLeft;button.bezelStyle=NSBezelStyleRounded;button.font=[NSFont systemFontOfSize:16];button.frame=NSMakeRect(16,y,width-32,29);if((NSInteger)i==highlighted)button.bezelColor=[NSColor controlAccentColor];[view addSubview:button];}
+    NSString *hint=emojiGrid?@"方向鍵移動 · PgUp/PgDn 翻頁 · Enter 選取 · ☆ 收藏":@"↑ ↓ 翻選 · Enter 確認 · Esc 取消";
+    NSTextField *footer=[NSTextField labelWithString:page.length?[NSString stringWithFormat:@"%@ · %@",page,hint]:hint];footer.textColor=[NSColor secondaryLabelColor];footer.font=[NSFont systemFontOfSize:12];footer.frame=NSMakeRect(16,10,width-32,24);[view addSubview:footer];
     self.contentView=view;
 }
 @end
@@ -546,6 +571,19 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     if(!_lkkFocusPanel)return;
     if(_lkkFocusClosing){if(event.type==NSKeyUp && ![OpenVanillaLoader sharedLoaderService]->ownsOneKeyEvents())[self lkkCloseToolPanel:NO];return;}
     if(![self lkkToolOriginValid]){[self lkkCloseToolPanel:YES];return;}
+    PVLoaderService *service=[OpenVanillaLoader sharedLoaderService];
+    if(service->oneKeyEmojiGrid() && event.keyCode>=123 && event.keyCode<=126 && (event.type==NSKeyDown||event.type==NSKeyUp)){
+        if(event.type==NSKeyDown){
+            PVVerticalCandidatePanel *candidate=_context->candidateService()->accessVerticalCandidatePanel();
+            NSInteger delta=event.keyCode==123?-1:event.keyCode==124?1:event.keyCode==125?5:-5;
+            NSInteger index=(NSInteger)candidate->currentHightlightIndex()+delta;
+            NSInteger count=(NSInteger)candidate->currentPageCandidateCount();
+            if(index<0 && candidate->currentPage()>0){candidate->goToPreviousPage();index=(NSInteger)candidate->currentPageCandidateCount()+index;}
+            else if(index>=count && candidate->currentPage()+1<candidate->pageCount()){index-=count;candidate->goToNextPage();}
+            if(candidate->currentPageCandidateCount()){index=MAX(0,MIN(index,(NSInteger)candidate->currentPageCandidateCount()-1));candidate->setHighlightIndex((size_t)index);candidate->updateDisplay();[self lkkRenderToolPanel:_lkkFocusClient point:NSZeroPoint combined:@""];}
+        }
+        return;
+    }
     // Esc cancels the entire utility, even while an IME reading/composition
     // is pending. Do not let the ordinary composition engine reinterpret it.
     // Retain focus through the matching release (with a bounded fallback).
@@ -577,7 +615,7 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     }
     NSString *title=[NSString stringWithUTF8String:service->prompt().c_str()];NSString *detail=[NSString stringWithUTF8String:service->promptDescription().c_str()];
     if(service->oneKeyTextQuery())title=[title stringByAppendingString:service->oneKeyLatin()?@"  ·  A":@"  ·  中"];
-    [(LKKFocusedPanel*)_lkkFocusPanel renderTitle:title detail:detail input:title.length?combined:nil rows:rows keys:keys highlighted:highlighted page:page];
+    [(LKKFocusedPanel*)_lkkFocusPanel renderTitle:title detail:detail input:title.length?combined:nil rows:rows keys:keys highlighted:highlighted page:page emojiGrid:service->oneKeyEmojiGrid()];
     [[[NSApp delegate] verticalCandidateController] hide];[[[NSApp delegate] horizontalCandidateController] hide];[[[NSApp delegate] searchController] hide];
     if(creating){NSScreen *screen=[NSScreen mainScreen];for(NSScreen *s in [NSScreen screens])if(NSPointInRect(point,s.frame)){screen=s;break;}NSRect visible=screen.visibleFrame,frame=_lkkFocusPanel.frame;point.x=MAX(NSMinX(visible),MIN(point.x,NSMaxX(visible)-frame.size.width));point.y=MAX(NSMinY(visible),MIN(point.y-frame.size.height,NSMaxY(visible)-frame.size.height));[_lkkFocusPanel setFrameOrigin:point];[_lkkFocusPanel makeKeyAndOrderFront:nil];if(![_lkkFocusPanel isKeyWindow])[self lkkCloseToolPanel:YES];}
 }

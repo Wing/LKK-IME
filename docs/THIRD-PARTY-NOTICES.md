@@ -10,7 +10,7 @@ LKK-IME ports the original Yahoo! KeyKey 1.1.2528 macOS architecture; it is not 
 | Original Cangjie 3 / Simplex, punctuation and correction tables | Yahoo! KeyKey source release, original CIN provenance retained | BSD-3-Clause release; Cangjie/Simplex based on opendesktop.org.tw tables, merged and extended by yylin and b6s |
 | Replacement language model | [McBopomofo](https://github.com/openvanilla/McBopomofo), pinned by `Resources/data-sources.json` | MIT plus libtabe BSD attribution |
 | Character and phrase conversion dictionaries | [OpenCC](https://github.com/BYVoid/OpenCC), `ver.1.1.9` (`556ed22496d650bd0b13b6c163be9814637970ae`) | Apache-2.0 |
-| Emoji sequences and Traditional Chinese annotations | [Unicode Emoji 17.0](https://www.unicode.org/Public/17.0.0/emoji/) and [CLDR 48](https://github.com/unicode-org/cldr/tree/release-48), pinned by `Resources/emoji-sources.json` | Unicode-3.0 |
+| Emoji sequences and Traditional Chinese annotations | [Unicode Emoji 18.0](https://www.unicode.org/Public/18.0.0/emoji/) and [CLDR 49](https://github.com/unicode-org/cldr/tree/release-49), pinned by `Resources/emoji-sources.json` | Unicode-3.0 |
 | SQLite, zlib, InputMethodKit, Foundation, AppKit, CoreText, WebKit and other macOS frameworks | macOS SDK | System dependencies; not redistributed |
 | Apple Color Emoji and system symbols | macOS | System-rendered assets; not redistributed |
 | Frankfurter v2 reference exchange rates | [Frankfurter](https://frankfurter.dev/) | External reference-data service; no service code redistributed |

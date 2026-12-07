@@ -91,8 +91,11 @@ namespace OpenVanilla {
     class OVLoaderService : public OVBase {
         bool m_lkkOwnsOneKeyEvents = false;
         bool m_lkkOneKeyTextQuery = false, m_lkkOneKeyLatin = false;
+        bool m_lkkOneKeyEmojiGrid = false;
     public:
-        void setOneKeyEventOwnership(bool owns) { m_lkkOwnsOneKeyEvents = owns; if(!owns){m_lkkOneKeyTextQuery=false;m_lkkOneKeyLatin=false;} }
+        void setOneKeyEventOwnership(bool owns) { m_lkkOwnsOneKeyEvents = owns; if(!owns){m_lkkOneKeyTextQuery=false;m_lkkOneKeyLatin=false;m_lkkOneKeyEmojiGrid=false;} }
+        void setOneKeyEmojiGrid(bool enabled) { m_lkkOneKeyEmojiGrid=enabled; }
+        bool oneKeyEmojiGrid() const { return m_lkkOneKeyEmojiGrid; }
         bool ownsOneKeyEvents() const { return m_lkkOwnsOneKeyEvents; }
         void setOneKeyTextQuery(bool enabled) { m_lkkOneKeyTextQuery=enabled; m_lkkOneKeyLatin=false; }
         bool oneKeyTextQuery() const { return m_lkkOneKeyTextQuery; }

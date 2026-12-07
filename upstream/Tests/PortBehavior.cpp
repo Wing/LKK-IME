@@ -243,9 +243,9 @@ int main(int argc, char** argv) {
         auto* browse = context->candidateService()->accessVerticalCandidatePanel();
         require(browse->isInControl(),"One-Key menu missing");
         require(press(*context,'1') && browse->isInControl(),"Emoji categories must retain candidate control");
-        require(press(*context,'1') && browse->isInControl(),"Emoji category must open results");
+        require(press(*context,'1') && browse->isInControl() && service.oneKeyEmojiGrid(),"Emoji category must open grid results");
         require(press(*context,'1'),"Emoji result selection failed");
-        require(context->composingText()->composedCommittedText()=="💜","Emoji browse commit mismatch");
+        require(context->composingText()->composedCommittedText()=="💜" && !service.oneKeyEmojiGrid(),"Emoji browse commit or grid state mismatch");
         context->composingText()->finishCommit();
         context->clear();
         require(press(*context,'`') && press(*context,'2'),"Emoji query entry failed");

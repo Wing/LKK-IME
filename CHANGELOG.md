@@ -2,6 +2,12 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
+## 0.4.0 — Unreleased
+
+- Show Emoji results in a keyboard-accessible grid with names, numeric selection and explicit favorite toggles. Add recent, frequent and favorite categories.
+- Pin Unicode Emoji 18.0 and CLDR 49, retain system glyph checks, and document a checksum-reviewed catalog update workflow.
+- Document release privacy, resource and native input-source icon acceptance criteria.
+
 ## 0.3.9 — Unreleased
 
 - Render Chinese and English mode glyphs using actual ink bounds for optical centering; synchronize the companion badge with angel/devil appearance.

@@ -45,7 +45,10 @@ def build():
     fetch()
     ann = annotations()
     rows, group = [], ""
-    for line in (DATA / "emoji-test.txt").read_text().splitlines():
+    source = (DATA / "emoji-test.txt").read_text()
+    if not re.search(r"^# Version:\s*" + re.escape(LOCK["emoji_version"]) + r"\s*$", source, re.M):
+        raise ValueError("Emoji source version does not match lock")
+    for line in source.splitlines():
         if line.startswith("# group: "):
             group = line.split(": ", 1)[1]
         if "; fully-qualified" not in line or "#" not in line:

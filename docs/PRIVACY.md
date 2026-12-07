@@ -26,12 +26,12 @@ private, and never attach them to public issues.
 
 Emoji lookup uses the bundled local catalog. The app stores only the selected
 Emoji, selection count and last-use time for ranking and recents; search
-queries and surrounding text are not recorded. User-defined snippets, favorite
+queries and surrounding text are not recorded. Explicit Emoji favorites stay local and may be included in settings exports. User-defined snippets, favorite
 symbols, shortcut settings and explicitly chosen application bundle identifiers
 also stay on this Mac.
 
 Emoji 查詢使用本機資料；個人化排序僅保存選取的 Emoji、次數及最後使用時間，
-不保存搜尋文字或前後文。快速短語、符號收藏、快捷鍵及使用者明確選擇的
+不保存搜尋文字或前後文。手動收藏的 Emoji 亦只留在本機，並可隨設定匯出。快速短語、符號收藏、快捷鍵及使用者明確選擇的
 應用程式識別名稱均留在本機。
 
 Privacy mode pauses new candidate learning, explicit phrase creation, Emoji
