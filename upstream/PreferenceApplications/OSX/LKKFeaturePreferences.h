@@ -2,6 +2,7 @@
 // Native settings dialogs; included by TakaoPreference.m only.
 #import "../../Loaders/OSX-IMK/LKKFeatureSettings.h"
 #import "../../Loaders/OSX-IMK/LKKLocalTools.h"
+#import "LKKUninstall.h"
 
 static NSTextField *LKKLabel(NSString *title, NSRect frame, NSView *view) {
     NSTextField *label = [NSTextField labelWithString:NSLocalizedString(title,nil)];
@@ -123,21 +124,60 @@ static NSDictionary *LKKNativeSettings(id original) {
         @[@"Back up phrases now",@"backupLocalPhrases:",@""],
         @[@"Restore phrase backup",@"restoreLocalPhrases:",@""],
         @[@"Open backup folder",@"openBackupFolder:",@""],
-        @[@"Input statistics",@"showInputStatistics:",@""]]]
+        @[@"Input statistics",@"showInputStatistics:",@""],
+        @[@"解除安裝 LKK…",@"uninstallLKK:",@""]]]
     ];
-    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,600,455)] autorelease];
+    NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,600,484)] autorelease];
     LKKSettingsNavigator *navigator=[[[LKKSettingsNavigator alloc] init] autorelease]; navigator.selected=-1;
     NSMutableArray *actions=[NSMutableArray array];
     for(NSUInteger i=0;i<groups.count;i++){
-        NSArray *group=groups[i]; CGFloat x=(i%2)*300, top=i<2?455:318-27;
+        NSArray *group=groups[i]; CGFloat x=(i%2)*300, top=i<2?484:318-27;
         // The upper categories have four settings each; the lower ones get more room.
-        if(i>=2)top=300;
+        if(i>=2)top=329;
         NSTextField *heading=LKKLabel(group[0],NSMakeRect(x+8,top-26,280,24),view);heading.font=[NSFont systemFontOfSize:15 weight:NSFontWeightSemibold];
         NSUInteger j=0;
         for(NSArray *row in group[1]){NSButton *button=[NSButton buttonWithTitle:NSLocalizedString(row[0],nil) target:navigator action:@selector(choose:)];button.frame=NSMakeRect(x+8,top-58-j*29,278,27);button.alignment=NSTextAlignmentLeft;button.bezelStyle=NSBezelStyleRounded;button.tag=actions.count;[actions addObject:row];[view addSubview:button];j++;}
     }
     NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.icon=LKKBrandImage();alert.messageText=@"設定中心";alert.informativeText=@"依使用情境選擇要管理的功能。所有個人輸入資料均保存在本機。";alert.accessoryView=view;[alert addButtonWithTitle:@"關閉"];[alert runModal];
     if(navigator.selected>=0 && (NSUInteger)navigator.selected<actions.count){NSArray *row=actions[navigator.selected];NSMenuItem *item=[[[NSMenuItem alloc] initWithTitle:NSLocalizedString(row[0],nil) action:NSSelectorFromString(row[1]) keyEquivalent:@""] autorelease];item.representedObject=row[2];[self performSelector:NSSelectorFromString(row[1]) withObject:item];}
+}
+- (void)uninstallLKK:(id)sender {
+    // This action only supports the system-wide installer layout; no arbitrary
+    // path entered by a user can be forwarded to the privileged operation.
+    NSString *bundle=[[[[[NSBundle mainBundle] bundlePath] stringByDeletingLastPathComponent] stringByDeletingLastPathComponent] stringByDeletingLastPathComponent];
+    if(![bundle isEqualToString:LKKSystemInstall] || !LKKUninstallPathHasNoLinks(bundle)){
+        LKKMessage(@"無法自動解除安裝",@"此版本不在標準系統安裝位置。請參閱使用說明中的手動移除方式。");return;
+    }
+    if([[NSFileManager defaultManager] fileExistsAtPath:[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Input Methods/LKK.app"]]){
+        LKKMessage(@"偵測到其他 LKK 安裝",@"請先確認要保留的版本，再按照使用說明手動移除，避免停用另一個 LKK 輸入來源。");return;
+    }
+    while(YES){
+        NSAlert *alert=[[[NSAlert alloc] init] autorelease];alert.icon=LKKBrandImage();alert.messageText=@"解除安裝 LKK 輸入法";
+        alert.informativeText=@"建議先匯出個人設定及備份詞庫。移除只會刪除系統安裝的 LKK 程式、目前帳號的專屬快取與安裝紀錄。個人詞庫、學習資料、收藏、統計、設定與既有備份會保留，其他輸入法及其他帳號的資料不會被刪除。";
+        [alert addButtonWithTitle:@"匯出設定"];
+        [alert addButtonWithTitle:@"備份詞庫"];
+        [alert addButtonWithTitle:@"繼續解除安裝…"];
+        [alert addButtonWithTitle:@"取消"];
+        NSModalResponse response=[alert runModal];
+        if(response==NSAlertFirstButtonReturn){[self exportSettings:nil];continue;}
+        if(response==NSAlertSecondButtonReturn){[self backupLocalPhrases:nil];continue;}
+        if(response!=NSAlertThirdButtonReturn)return;
+        break;
+    }
+    if([NSRunningApplication runningApplicationsWithBundleIdentifier:@"io.github.wing.lkkime.PhraseEditor"].count){LKKMessage(@"請先關閉詞彙編輯器",@"請保存正在編輯的詞彙後再試一次。");return;}
+    NSAlert *confirm=[[[NSAlert alloc] init] autorelease];confirm.alertStyle=NSAlertStyleWarning;confirm.messageText=@"確定移除 LKK？";confirm.informativeText=@"LKK 將從目前帳號的輸入來源停用，並移除系統安裝的程式（所有帳號）。個人資料將保留。接著會要求 macOS 管理員授權。";
+    [confirm addButtonWithTitle:@"取消"];[confirm addButtonWithTitle:@"解除安裝"];if([confirm runModal]!=NSAlertSecondButtonReturn)return;
+    TISInputSourceRef source=LKKUninstallCopySource(LKKInputSourceID);
+    BOOL selected=LKKUninstallSourceSelected(),disabled=NO;
+    if(selected){TISInputSourceRef abc=LKKUninstallCopySource(@"com.apple.keylayout.ABC");OSStatus status=abc?TISSelectInputSource(abc):paramErr;if(abc)CFRelease(abc);if(status!=noErr){if(source)CFRelease(source);LKKMessage(@"無法切換輸入來源",@"請先切換至其他輸入法，再解除安裝。");return;}}
+    if(source){disabled=TISDisableInputSource(source)==noErr;if(!disabled){if(selected)TISSelectInputSource(source);CFRelease(source);LKKMessage(@"無法停用 LKK",@"請先在系統設定移除 LKK 輸入來源後重試。");return;}}
+    BOOL removed=LKKUninstallStopInputMethod() && LKKUninstallRemoveSystemBundle();
+    BOOL exists=[[NSFileManager defaultManager] fileExistsAtPath:LKKSystemInstall];
+    if(exists){if(disabled)TISEnableInputSource(source);if(selected&&source)TISSelectInputSource(source);if(source)CFRelease(source);LKKMessage(@"尚未解除安裝",@"可能是已取消授權，或其他帳號仍在使用 LKK。已嘗試恢復原本輸入來源。個人資料未變更。");return;}
+    if(source)CFRelease(source);
+    NSArray *failed=LKKUninstallCleanCaches([NSHomeDirectory() stringByAppendingPathComponent:@"Library"]);
+    LKKMessage(removed&&failed.count==0?@"LKK 已解除安裝":@"LKK 程式已移除，部分清理未完成",@"個人詞庫、學習資料、收藏、設定及備份均保留。若系統清單尚有 LKK，登出後重新登入即可刷新。重新安裝時可繼續使用原有資料。");
+    [NSApp terminate:nil];
 }
 - (void)editPrivacy:(id)sender {
     NSView *view=[[[NSView alloc] initWithFrame:NSMakeRect(0,0,390,45)] autorelease];

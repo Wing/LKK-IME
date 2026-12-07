@@ -41,6 +41,8 @@ xcrun clang -arch arm64 -fblocks -framework Cocoa -framework CoreText "$ROOT/ups
 build/emoji-catalog-test "$ROOT/build/EmojiCatalog.json"
 xcrun clang -arch arm64 -fblocks -framework Cocoa "$ROOT/upstream/Tests/LocalToolsTest.m" -o build/local-tools-test
 build/local-tools-test
+xcrun clang -arch arm64 -fblocks -framework Cocoa -framework Carbon "$ROOT/upstream/Tests/UninstallPlanTest.m" -o build/uninstall-plan-test
+build/uninstall-plan-test
 mkdir -p "$APP/Contents/Resources/Licenses"
 cp LICENSE "$APP/Contents/Resources/"
 cp docs/THIRD-PARTY-NOTICES.md "$APP/Contents/Resources/"

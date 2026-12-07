@@ -14,6 +14,7 @@ personal dictionaries, typed text, credentials or private application content.
 - Confirm offline typing, Emoji and local tools; observe only network destination metadata in controlled tests. Explicit update and exchange-rate fetches are the allowed network paths. No input text, dictionaries, history, stats or diagnostics may be uploaded.
 - Exercise invalid or oversized configuration imports using inert synthetic fixtures; confirm rejected imports leave prior state unchanged. Check privacy mode and local data preservation.
 - Verify public security-reporting guidance and private vulnerability reporting availability. Publish a concise assessment and known limitations without disclosing user data.
+- In a disposable clean system, exercise uninstall cancellation and authorization, exact bundle/receipt removal, rejection of symlinked or mismatched paths, user-data retention and reinstall. Verify other accounts/input sources and unrelated files remain unchanged. Isolated file tests alone do not establish full uninstall acceptance.
 
 ## Performance and resources
 

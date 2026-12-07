@@ -14,7 +14,7 @@ keys, Apple credentials or developer-account secrets.
    It does not publish files or credentials.
 4. Test the signed installer on a clean system and through an existing
    installation. Confirm input source registration and user data preservation.
-   Verify One-Key keyboard focus, cancellation and commit across native and
+   Verify uninstall with retained data and reinstall in the clean environment; verify staged updates do not leave older auxiliary processes running. Verify One-Key keyboard focus, cancellation and commit across native and
    web-based editors; confirm Shift mode switching and ordinary shortcuts.
    Complete the [security, privacy and performance acceptance](RELEASE-QUALITY.md), verify all license texts in the
    distribution, and reconcile the user guides, changelog and release notes.

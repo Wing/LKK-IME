@@ -2,6 +2,11 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
+## 0.4.1 — Unreleased
+
+- Add a guided uninstall action with optional settings and vocabulary backups, confirmation and administrator authorization. Preserve personal data by default and remove only explicitly scoped program files, caches and package receipt.
+- Add isolated tests for cache cleanup, user-data preservation and symlink refusal.
+
 ## 0.4.0 — Unreleased
 
 - Show Emoji results in a keyboard-accessible grid with names, numeric selection and explicit favorite toggles. Add recent, frequent and favorite categories.

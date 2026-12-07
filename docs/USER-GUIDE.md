@@ -8,6 +8,24 @@ Development builds are not yet notarized. After installation, add LKK in
 System Settings → Keyboard → Text Input → Edit. If the input source is not
 visible after the initial installation, sign out and back in.
 
+## Uninstall
+
+Open Preferences → More Settings → Data & Privacy → Uninstall LKK. The
+assistant offers settings export and vocabulary backup before confirmation.
+After explicit administrator authorization, it disables the current account's
+LKK input source, stops the input method, removes the system-installed bundle
+and package receipt, and cleans the current account's LKK-specific caches and
+update-check record. Personal vocabulary, learning, settings, favorites,
+statistics and existing backups are retained for reinstall. Other accounts,
+other input sources, downloaded files, manually created development backups,
+and macOS-managed diagnostic records are not removed.
+
+For non-standard installation locations, back up data, remove LKK from System
+Settings → Keyboard → Text Input → Edit, close the phrase editor and preferences,
+then move the matching LKK.app to Trash in Finder (typically `/Library/Input Methods`
+or `~/Library/Input Methods`). Sign out and back in if necessary. Do not remove
+other input methods or personal vocabulary directories.
+
 ## Typing
 
 Choose Smart Phonetic, Traditional Phonetic, Cangjie or Simplex from the input
