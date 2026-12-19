@@ -30,7 +30,8 @@ rm -rf "$APP/Contents/Resources/DictionaryWindow.nib" "$APP/Contents/Resources/W
 xcrun clang++ -arch arm64 -std=c++11 -Wno-parentheses -include unistd.h -F"$PRODUCTS" -I"$SRC/Frameworks/Formosa/Headers" -I"$SRC/Frameworks/Manjusri/Headers" -I"$SRC/ModulePackages/OVIMMandarin" -I"$SRC/ModulePackages/OVIMGeneric" -I"$SRC/ModulePackages/YKAFOneKey" "$SRC/Tests/PortBehavior.cpp" "$PRODUCTS/libTakaoModulePackages.a" "$PRODUCTS/libPlainVanilla.a" "$PRODUCTS/libOpenVanilla.a" "$PRODUCTS/libKeyring.a" -framework Foundation -lsqlite3 -lz -o build/port-behavior-test
 TEST_DIR=$(mktemp -d "$STAGE/test.XXXXXX")
 cp "$SRC/Distributions/Takao/CookedDatabase/KeyKey.db" "$TEST_DIR/model.db"
-build/port-behavior-test "$TEST_DIR/model.db" "$TEST_DIR"
+python3 scripts/sample-lexicon.py > "$TEST_DIR/sample.txt"
+build/port-behavior-test "$TEST_DIR/model.db" "$TEST_DIR" "$TEST_DIR/sample.txt"
 xcrun clang -arch arm64 -fblocks -framework Foundation "$ROOT/upstream/Tests/UpdateManifestTest.m" -o build/update-manifest-test
 build/update-manifest-test
 xcrun clang -arch arm64 -fblocks -framework Cocoa -framework CoreText "$ROOT/upstream/Tests/BrandAppearanceTest.m" -o build/brand-appearance-test

@@ -2,6 +2,12 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
+## 0.5.5 — Unreleased
+
+- Extend local context coverage and exercise 500 frequency-ranked public dictionary readings.
+- Preserve optional Chinese spacing after Latin tokens ending in digits, including UTF8.
+- Skip unused date variables during snippet expansion.
+
 ## 0.5.4 — Unreleased
 
 - Keep paired punctuation around long compositions across buffer flushes.

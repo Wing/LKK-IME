@@ -1,9 +1,10 @@
 # 發布說明 / Release notes
 
-## 繁體中文 — 0.5.4 開發版
+## 繁體中文 — 0.5.5 開發版
 
 LKK 延續 Yahoo! KeyKey 的經典組字、選字與標點操作，在 Apple Silicon 上提供原生輸入法及選用的現代功能。
 
+- 改善「公式推導」、「重設密碼」首選詞，以及 UTF8 等字詞後的智慧間距。
 - 智慧標點在長句分段送出時保留右括號。
 - 軟體更新預設為正式版，可選擇加入 Beta 測試。
 - 好打注音、傳統注音、倉頡與簡易；本機詞庫與學習。
@@ -20,10 +21,11 @@ LKK 延續 Yahoo! KeyKey 的經典組字、選字與標點操作，在 Apple Sil
 
 參閱[使用說明](USER-GUIDE-zh-TW.md)及[變更紀錄](../CHANGELOG.md)。
 
-## English — 0.5.4 development build
+## English — 0.5.5 development build
 
 LKK preserves classic KeyKey composition, candidate selection and punctuation on Apple Silicon, with optional modern input features.
 
+- Improve technical phrase ranking and optional spacing after Latin terms ending in digits.
 - Keep closing punctuation after the entire composition during long input.
 - Software Update defaults to Stable with optional Beta checks.
 - Smart Mandarin, Traditional Mandarin, Cangjie and Simplex; local vocabulary and learning.

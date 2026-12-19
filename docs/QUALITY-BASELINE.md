@@ -58,3 +58,23 @@ cover corruption, symlinks, manual backup preservation and schedule boundaries.
 The digest is not encryption or authentication; restore remains explicit.
 Refer to [release quality gates](RELEASE-QUALITY.md) for the final security and
 performance acceptance scope.
+
+## 0.5.5 development checks
+
+The pinned dictionary sample contains 250 two-character, 150 three-character
+and 100 four-character readings ordered by published word counts. The
+composition test matched 500/500. This is in-dictionary coverage. A separate
+comparison replaced the first 25 entries with the 25 local context pairs.
+The 0.5.4 model matched 497/500 and the 0.5.5 model matched 499/500.
+The remaining difference is 會議記錄 versus the fixture's 會議紀錄.
+Two targeted regression cases now cover 公式推導 and 重設密碼.
+
+The isolated 0.5.5 behavior suite with the mixed sample took 0.98 s median
+wall time over five runs and peaked at 17.5 MiB RSS. The older model fails
+the new assertions, so its shorter runtime is unsuitable for speed comparisons.
+These measurements cover the test process only.
+
+The first scoped review checked update and reference-rate endpoints, private
+backup permissions, archive bounds, corruption rejection, learning suppression
+and cache cleanup tests. The signed installation, network observation,
+long-session energy profile and independent release checks remain outstanding.

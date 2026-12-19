@@ -71,7 +71,9 @@ static NSString *LKKExpandPhrase(NSString *phrase, NSDate *date) {
     formatter.locale=[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease];
     formatter.calendar=[[[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian] autorelease];
     for(NSArray *entry in LKKPhraseVariables()) {
-        NSString *key=entry[0];NSDate *value=date;
+        NSString *key=entry[0];
+        if (![phrase containsString:key]) continue;
+        NSDate *value=date;
         formatter.locale=[[[NSLocale alloc] initWithLocaleIdentifier:[key isEqual:@"{weekday}"]?@"zh_Hant_TW":@"en_US_POSIX"] autorelease];formatter.dateFormat=entry[2];
         if([key isEqual:@"{tomorrow}"]||[key isEqual:@"{yesterday}"])value=[formatter.calendar dateByAddingUnit:NSCalendarUnitDay value:[key isEqual:@"{tomorrow}"]?1:-1 toDate:date options:0];
         phrase=[phrase stringByReplacingOccurrencesOfString:key withString:[formatter stringFromDate:value]];

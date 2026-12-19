@@ -7,6 +7,8 @@
 #include "YKAFOneKeyPackage.h"
 #include "BPMFUserPhraseHelper.h"
 #include <memory>
+#include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 using namespace OpenVanilla;
@@ -70,7 +72,7 @@ static bool press(PVLoaderContext& context, unsigned int key, unsigned int modif
 }
 
 // Hand-authored, synthetic examples; no user text or corpus is read.
-static void measureCandidateBaseline(PVLoaderContext& context) {
+static void measureCandidateBaseline(PVLoaderContext& context, const char* corpusPath) {
     using namespace Formosa::Mandarin;
     const std::vector<std::pair<std::string,std::vector<std::string>>> corpus={
         {"你好",{"ㄋㄧˇ","ㄏㄠˇ"}},{"台灣",{"ㄊㄞˊ","ㄨㄢ"}},{"今天",{"ㄐㄧㄣ","ㄊㄧㄢ"}},
@@ -84,6 +86,8 @@ static void measureCandidateBaseline(PVLoaderContext& context) {
         {"公式", {"ㄍㄨㄥ","ㄕˋ"}}, {"聚會", {"ㄐㄩˋ","ㄏㄨㄟˋ"}}
     };
     const std::vector<Sample> contextPhrases = {
+        {"公式推導", {"ㄍㄨㄥ","ㄕˋ","ㄊㄨㄟ","ㄉㄠˇ"}},
+        {"重設密碼", {"ㄔㄨㄥˊ","ㄕㄜˋ","ㄇㄧˋ","ㄇㄚˇ"}},
         {"行使權利", {"ㄒㄧㄥˊ","ㄕˇ","ㄑㄩㄢˊ","ㄌㄧˋ"}},
         {"掌握權力", {"ㄓㄤˇ","ㄨㄛˋ","ㄑㄩㄢˊ","ㄌㄧˋ"}},
         {"進行試驗", {"ㄐㄧㄣˋ","ㄒㄧㄥˊ","ㄕˋ","ㄧㄢˋ"}},
@@ -122,6 +126,21 @@ static void measureCandidateBaseline(PVLoaderContext& context) {
     };
     require(measure("common phrases", corpus) == corpus.size(), "Known synthetic phrase baseline regressed");
     measure("homophones", homophones);
+    if (corpusPath) {
+        std::ifstream input(corpusPath);
+        std::vector<Sample> lexicon;
+        std::string line;
+        while (std::getline(input, line)) {
+            std::istringstream fields(line);
+            Sample row;
+            fields >> row.first;
+            std::string reading;
+            while (fields >> reading) row.second.push_back(reading);
+            lexicon.push_back(row);
+        }
+        require(lexicon.size() == 500, "Expected 500 public dictionary samples");
+        measure("lexicon", lexicon);
+    }
     require(measure("context phrases", contextPhrases) == contextPhrases.size(), "Context disambiguation regressed");
     require(measure("proper names", properNames) == properNames.size(), "Proper name baseline regressed");
 }
@@ -202,7 +221,7 @@ static void testLearningAndContext(const std::string& modelPath) {
 
 int main(int argc, char** argv) {
     try {
-        require(argc == 3, "Expected a test database and isolated writable directory");
+        require(argc == 3 || argc == 4, "Expected a test database and isolated writable directory");
         TestPolicy policy(argv[2]);
         std::unique_ptr<OVSQLiteDatabaseService> db(OVSQLiteDatabaseService::Create(argv[1]));
         require(bool(db), "Could not load database");
@@ -229,7 +248,7 @@ int main(int argc, char** argv) {
         require(press(*context, OVKeyCode::Return), "Return not handled");
         require(context->composingText()->composedCommittedText() == "你好", "Commit failed");
         context->composingText()->finishCommit();
-        measureCandidateBaseline(*context);
+        measureCandidateBaseline(*context, argc > 3 ? argv[3] : nullptr);
         size_t partialCommits = 0;
         for (int i = 0; i < 24; ++i) {
             for (char key : std::string("su3cl3")) {

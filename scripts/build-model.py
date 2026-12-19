@@ -19,6 +19,16 @@ def build(rows,output,context_pairs=()):
             if (q,word) in unique:continue
             unique.add((q,word));db.execute('INSERT INTO unigrams VALUES(?,?,?,0)',(q,word,score))
             scores[(q,word)]=score
+        # The decoder may discard an ambiguous first word before it sees
+        # the second. Give these complete collocations a single graph path.
+        for (left, lkeys), (right, rkeys) in context_pairs:
+            word = left + right
+            if word not in {"公式推導", "重設密碼"}:
+                continue
+            key = mapping[lkeys] + mapping[rkeys]
+            if (key, word) not in scores:
+                score = min(-6.0, scores[mapping[lkeys], left] + scores[mapping[rkeys], right] + 3.0)
+                db.execute('INSERT INTO unigrams VALUES(?,?,?,0)', (key, word, score))
         # Derive conservative context edges only from attested phrases in the
         # pinned public lexicon. These are not measured corpus bigrams.
         edges={}

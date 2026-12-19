@@ -470,8 +470,14 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
     if ([sender respondsToSelector:@selector(selectedRange)]) selection=[sender selectedRange];
     if ([sender respondsToSelector:@selector(markedRange)]) { NSRange marked=[sender markedRange]; if(marked.location!=NSNotFound&&marked.length)selection=NSMakeRange(marked.location,0); }
     NSUInteger first=LKKCharacterKind([text characterAtIndex:0]), last=LKKCharacterKind([text characterAtIndex:text.length-1]);
+    // Keep the Latin boundary across trailing digits in terms such as UTF8.
+    if (text.length == 1 && _lkkLastKind == 2 && _lkkLastEnd != NSNotFound &&
+        selection.location == _lkkLastEnd && !selection.length &&
+        [text characterAtIndex:0] >= '0' && [text characterAtIndex:0] <= '9') {
+        last = 2;
+    }
     NSString *bundle=[sender bundleIdentifier];
-    BOOL code=[bundle hasPrefix:@"com.apple.dt."] || [bundle hasPrefix:@"com.microsoft.VSCode"] || [bundle containsString:@"Terminal"] || [bundle containsString:@"iterm"];
+    BOOL code=[bundle hasPrefix:@"com.apple.dt."] || [bundle hasPrefix:@"com.microsoft.VSCode"] || [bundle containsString:@"Terminal"] || [bundle.lowercaseString containsString:@"iterm"];
     NSString *profile=[LKKAppProfile(bundle) objectForKey:@"Spacing"];
     BOOL spacing=LKKOption(@"SmartSpacing") && !_lkkSpacingBypass && !LKKPrivacyMode() && !code && ![profile isEqual:@"off"];
     if (spacing && selection.location!=NSNotFound && selection.location==_lkkLastEnd && selection.length==0 && first && _lkkLastKind && first!=_lkkLastKind) text=[@" " stringByAppendingString:text];
