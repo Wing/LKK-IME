@@ -13,7 +13,7 @@ int main(void) {
         NSData *sentinel=[@"synthetic" dataUsingEncoding:NSUTF8StringEncoding];
         for(NSString *relative in preserved){NSString *p=[library stringByAppendingPathComponent:relative];if(![fm createDirectoryAtPath:p.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL]||![sentinel writeToFile:p atomically:YES])return 2;}
         NSArray *targets=LKKUninstallCachePaths(library);
-        if(targets.count!=9)return 3;
+        if(targets.count!=10)return 3;
         for(NSString *target in targets){if(![fm createDirectoryAtPath:target.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:NULL]||![sentinel writeToFile:target atomically:YES])return 4;}
         NSString *outside=[fixture stringByAppendingPathComponent:@"unrelated"];
         if(![fm createDirectoryAtPath:outside withIntermediateDirectories:YES attributes:nil error:NULL])return 5;

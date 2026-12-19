@@ -63,13 +63,20 @@ static BOOL LKKPackageHasSameTeam(NSURL *package)
     }
     NSString *latest = [_manifest objectForKey:@"version"];
     NSString *current = [self currentVersion];
-    [_currentVersionTextField setStringValue:current];
-    [_latestVersionTextField setStringValue:latest ?: @""];
+    NSString *origin = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"LKKDistribution"];
+    NSString *kind = [origin isEqual:@"beta"] ? LFLSTR(@"Beta build") :
+        ([origin isEqual:@"stable"] ? LFLSTR(@"Stable build") : LFLSTR(@"Local build"));
+    NSString *stable = LKKUseBetaUpdates() ? _manifest[@"stableVersion"] : latest;
+    if ([origin isEqual:@"beta"] && [stable isEqual:current]) kind = LFLSTR(@"Promoted to Stable");
+    _currentVersionTextField.stringValue = [NSString stringWithFormat:@"%@   ·   %@", current, kind];
+    NSString *feed = [_manifest[@"preview"] boolValue] ? LFLSTR(@"Beta") : LFLSTR(@"Stable");
+    _latestVersionTextField.stringValue = latest ? [NSString stringWithFormat:@"%@   ·   %@", latest, feed] : @"—";
+    if (!_downloading) _downloadStatus.stringValue = LFLSTR(LKKUpdateMessage(current, latest, LKKUseBetaUpdates()));
     NSDate *checked = [_manifest objectForKey:@"checked"];
     NSDateFormatter *formatter = [[[NSDateFormatter alloc] init] autorelease];
     [formatter setDateStyle:NSDateFormatterMediumStyle];
     [formatter setTimeStyle:NSDateFormatterShortStyle];
-    [_latestCheckTextField setStringValue:checked ? [formatter stringFromDate:checked] : @""];
+    [_latestCheckTextField setStringValue:checked ? [formatter stringFromDate:checked] : @"—"];
     BOOL available = LKKValidVersion(latest) && [latest compare:current options:NSNumericSearch] == NSOrderedDescending;
     [_downloadButton setHidden:(!available && !_downloading)];
     [_downloadButton setEnabled:available && !_downloading && !_checking];
@@ -77,8 +84,23 @@ static BOOL LKKPackageHasSameTeam(NSURL *package)
 
 - (void)refreshCachedManifest:(NSNotification *)notification
 {
-    if (!_checking && !_downloading)
-        [self refreshManifest:[NSDictionary dictionaryWithContentsOfFile:LKKUpdateCachePath()]];
+    if (_checking || _downloading) return;
+    BOOL beta = LKKUseBetaUpdates();
+    NSDictionary *cached = [NSDictionary dictionaryWithContentsOfFile:LKKUpdateCachePath(beta)];
+    if (beta && !cached[@"stableVersion"]) cached = nil;
+    if (!LKKValidVersion(cached[@"version"]) || ![cached[@"checked"] isKindOfClass:[NSDate class]]) cached = nil;
+    [self refreshManifest:cached];
+}
+
+- (void)changeChannel:(NSPopUpButton *)sender
+{
+    CFStringRef channel = sender.indexOfSelectedItem == 1 ? CFSTR("beta") : CFSTR("stable");
+    CFPreferencesSetAppValue(CFSTR("UpdateChannel"), channel, LKKChannelDomain);
+    CFPreferencesAppSynchronize(LKKChannelDomain);
+    [sender selectItemAtIndex:LKKUseBetaUpdates() ? 1 : 0];
+    [_downloadStatus setStringValue:@""];
+    [self refreshCachedManifest:nil];
+    [self checkUpdateNow:sender];
 }
 
 - (void)awakeFromNib
@@ -90,22 +112,45 @@ static BOOL LKKPackageHasSameTeam(NSURL *package)
             break;
         }
     }
-    NSRect frame = [_checkButton frame];
-    _downloadButton = [[[NSButton alloc] initWithFrame:NSMakeRect(NSMaxX(frame) + 2, frame.origin.y, 100, frame.size.height)] autorelease];
+    // Leave a separate footer for progress and multi-line status text.
+    view.autoresizesSubviews = NO;
+    [view setFrameSize:NSMakeSize(480, 314)];
+    for (NSView *child in view.subviews) {
+        if ([child isKindOfClass:[NSBox class]]) {
+            child.frame = NSMakeRect(20, 99, 440, 105);
+        } else if ([child isKindOfClass:[NSTextField class]]) {
+            child.hidden = YES;
+        } else if ([child isKindOfClass:[NSButton class]] && child != _checkButton) {
+            child.frame = NSMakeRect(157, 218, 302, 22);
+        }
+    }
+    NSTextField *label = [NSTextField labelWithString:LFLSTR(@"Update channel")];
+    label.frame = NSMakeRect(22, 265, 130, 20);
+    [view addSubview:label];
+    _channelPicker = [[[NSPopUpButton alloc] initWithFrame:NSMakeRect(154, 260, 308, 28) pullsDown:NO] autorelease];
+    [_channelPicker addItemsWithTitles:@[LFLSTR(@"Stable"), LFLSTR(@"Beta")]];
+    [_channelPicker selectItemAtIndex:LKKUseBetaUpdates() ? 1 : 0];
+    _channelPicker.target = self;
+    _channelPicker.action = @selector(changeChannel:);
+    [view addSubview:_channelPicker];
+    for (NSTextField *field in @[_currentVersionTextField, _latestVersionTextField, _latestCheckTextField]) {
+        NSRect frame = field.frame;
+        frame.size.width = NSWidth(field.superview.bounds) - NSMinX(frame) - 12;
+        field.frame = frame;
+    }
+    _checkButton.frame = NSMakeRect(340, 20, 124, 32);
+    [_checkProgressIndicator setFrameOrigin:NSMakePoint(315, 28)];
+    _downloadButton = [[[NSButton alloc] initWithFrame:NSMakeRect(184, 20, 128, 32)] autorelease];
     [_downloadButton setBezelStyle:NSBezelStyleRounded];
     [_downloadButton setTitle:LFLSTR(@"Download Update")];
     [_downloadButton setTarget:self];
     [_downloadButton setAction:@selector(downloadUpdate:)];
     [view addSubview:_downloadButton];
-    _downloadStatus = [[[NSTextField alloc] initWithFrame:NSMakeRect(20, 0, 440, 16)] autorelease];
-    [_downloadStatus setEditable:NO];
-    [_downloadStatus setSelectable:NO];
-    [_downloadStatus setBordered:NO];
-    [_downloadStatus setDrawsBackground:NO];
+    _downloadStatus = [NSTextField wrappingLabelWithString:@""];
+    _downloadStatus.frame = NSMakeRect(24, 53, 432, 36);
+    _downloadStatus.font = [NSFont systemFontOfSize:12];
+    _downloadStatus.textColor = [NSColor secondaryLabelColor];
     [view addSubview:_downloadStatus];
-    NSRect checkFrame = [_latestCheckTextField frame];
-    checkFrame.size.width = 260;
-    [_latestCheckTextField setFrame:checkFrame];
     [_checkProgressIndicator setHidden:YES];
     [self refreshCachedManifest:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(refreshCachedManifest:) name:NSApplicationDidBecomeActiveNotification object:nil];
@@ -124,6 +169,8 @@ static BOOL LKKPackageHasSameTeam(NSURL *package)
 {
     if (_checking || _downloading) return;
     _checking = YES;
+    _downloadStatus.stringValue = LFLSTR(@"Checking for updates…");
+    [_channelPicker setEnabled:NO];
     [_checkButton setEnabled:NO];
     [_downloadButton setEnabled:NO];
     [_downloadButton setHidden:YES];
@@ -134,12 +181,13 @@ static BOOL LKKPackageHasSameTeam(NSURL *package)
             _checking = NO;
             [_checkProgressIndicator stopAnimation:self];
             [_checkProgressIndicator setHidden:YES];
+            [_channelPicker setEnabled:YES];
             [_checkButton setEnabled:YES];
             if (manifest) {
                 [self refreshManifest:manifest];
-                [_downloadStatus setStringValue:[_downloadButton isHidden] ? LFLSTR(@"You are now using the newest version.") : LFLSTR(@"New version available")];
+
             } else {
-                [self refreshCachedManifest:nil];
+                [self refreshManifest:nil];
                 [_downloadStatus setStringValue:LFLSTR(@"Unable to check for update via the Internet.")];
             }
         });
@@ -151,6 +199,7 @@ static BOOL LKKPackageHasSameTeam(NSURL *package)
     dispatch_async(dispatch_get_main_queue(), ^{
         if (!_downloading) return;
         _downloading = NO;
+        [_channelPicker setEnabled:YES];
         [_checkButton setEnabled:YES];
         [self refreshManifest:_manifest];
         [_downloadStatus setStringValue:LFLSTR(@"Download failed; opening release page.")];
@@ -161,9 +210,12 @@ static BOOL LKKPackageHasSameTeam(NSURL *package)
 - (IBAction)downloadUpdate:(id)sender
 {
     if (_downloading || _checking) return;
+    if ([_manifest[@"version"] compare:[self currentVersion] options:NSNumericSearch] != NSOrderedDescending) return;
+    if ([_manifest[@"preview"] boolValue] && !LKKUseBetaUpdates()) return;
     NSURL *url = LKKPackageURL([_manifest objectForKey:@"version"]);
     if (!url) return;
     _downloading = YES;
+    [_channelPicker setEnabled:NO];
     [_checkButton setEnabled:NO];
     [_downloadButton setEnabled:NO];
     [_downloadStatus setStringValue:LFLSTR(@"Downloading update...")];
@@ -208,6 +260,7 @@ static BOOL LKKPackageHasSameTeam(NSURL *package)
     @try { [assessment launch]; [assessment waitUntilExit]; trusted = [assessment terminationStatus] == 0 && LKKPackageHasSameTeam(destination); } @catch (NSException *exception) {}
     dispatch_async(dispatch_get_main_queue(), ^{
         _downloading = NO;
+        [_channelPicker setEnabled:YES];
         [_checkButton setEnabled:YES];
         [self refreshManifest:_manifest];
         if (trusted) {

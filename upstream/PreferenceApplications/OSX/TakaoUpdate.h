@@ -21,10 +21,11 @@ file for terms.
 @interface TakaoUpdate : NSObject <NSURLSessionDownloadDelegate>
 {
 	IBOutlet id _checkProgressIndicator;
-	IBOutlet id _currentVersionTextField;
-	IBOutlet id _latestVersionTextField;
+	IBOutlet NSTextField *_currentVersionTextField;
+	IBOutlet NSTextField *_latestVersionTextField;
 	IBOutlet id _latestCheckTextField;
 	IBOutlet id _window;
+    NSPopUpButton *_channelPicker;
     NSButton *_downloadButton;
     NSButton *_checkButton;
     NSTextField *_downloadStatus;

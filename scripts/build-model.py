@@ -3,7 +3,7 @@
 """Generate ordinary SQLite for Manjusri; no legacy databases are read."""
 import json,math,pathlib,sqlite3,subprocess,sys
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-def build(rows,output):
+def build(rows,output,context_pairs=()):
     readings=list(dict.fromkeys(' '.join(r[1]) for r in rows))
     encoded=subprocess.run([str(ROOT/'build/encode-readings'),'encode'],input='\n'.join(readings)+'\n',text=True,capture_output=True,check=True).stdout.splitlines()
     if len(encoded)!=len(readings):raise ValueError('Reading conversion count mismatch')
@@ -31,6 +31,18 @@ def build(rows,output):
                 if estimate<=scores[right]:continue
                 key=(left[0]+' '+right[0],left[1],right[1])
                 edges[key]=max(edges.get(key,-99.0),estimate)
+        # Boost known collocations only when the preceding phrase matches.
+        strongest_by_reading = {}
+        for (reading, _), score in scores.items():
+            strongest_by_reading[reading] = max(score, strongest_by_reading.get(reading, score))
+        for (left_word, left_reading), (right_word, right_reading) in context_pairs:
+            left = (mapping[left_reading], left_word)
+            right = (mapping[right_reading], right_word)
+            if left not in scores or right not in scores:
+                raise ValueError(f'Unattested local context pair: {left_word} {right_word}')
+            score = min(strongest_by_reading[right[0]] + 0.20, scores[right] + 1.50)
+            key = (left[0] + ' ' + right[0], left_word, right_word)
+            edges[key] = max(edges.get(key, score), score)
         db.executemany('INSERT INTO bigrams VALUES(?,?,?,?)',((*key,val) for key,val in sorted(edges.items())))
         db.executemany('INSERT INTO unigrams VALUES(?,?,?,?)',[('*','',-99,0),('!','',0,0),('$','',0,0)])
         if db.execute('PRAGMA integrity_check').fetchone()[0]!='ok':raise ValueError('Integrity check failed')
@@ -66,5 +78,6 @@ if __name__=='__main__':
                     elif preferred[2].get(word)==reading[0]:score+=math.log10(.5)
                     else:score=-6.8
                 rows.append((word,reading,score))
-        edges=build(rows,ROOT/'build/model.db')
-        (ROOT/'build/model-metadata.json').write_text(json.dumps({'format':2,'source':json.loads((ROOT/'Resources/data-sources.json').read_text()),'normalization':'log10, length scale 2.7, minimum count 0.5','phrase_derived_context_edges':edges,'context_method':'attested phrase split, conservative conditional estimate; not corpus bigrams'},indent=2)+'\n')
+        pairs = json.loads((ROOT/'Resources/local-context-pairs.json').read_text())
+        edges=build(rows,ROOT/'build/model.db',pairs)
+        (ROOT/'build/model-metadata.json').write_text(json.dumps({'format':2,'source':json.loads((ROOT/'Resources/data-sources.json').read_text()),'normalization':'log10, length scale 2.7, minimum count 0.5','context_edges':edges,'local_context_pairs':len(pairs),'context_method':'attested phrase splits and bounded editor-curated pairs; not corpus bigrams'},indent=2)+'\n')

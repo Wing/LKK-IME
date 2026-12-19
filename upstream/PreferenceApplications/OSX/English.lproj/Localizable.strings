@@ -58,3 +58,16 @@
 "Plugins" = "Plugins";
 "Please select a plugin." = "Please select a plugin.";
 "Do you really want to remove the plugin '%@'?" = "Do you really want to remove the plugin '%@'?";
+
+"Update channel" = "Update channel";
+"Stable" = "Stable";
+"Beta" = "Beta";
+"Local build" = "Local build";
+"Beta build" = "Beta build";
+"Stable build" = "Stable build";
+"Promoted to Stable" = "Promoted to Stable";
+"Checking for updates…" = "Checking for updates…";
+"Already on this version." = "Already on this version.";
+"Check for updates to refresh this channel." = "Check for updates to refresh this channel.";
+"Ahead of Stable. Waiting for a newer release." = "Ahead of Stable. Waiting for a newer release.";
+"Ahead of both channels. No downgrade." = "Ahead of both channels. No downgrade.";

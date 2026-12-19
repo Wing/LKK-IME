@@ -120,3 +120,16 @@
 "Ocean" = "海洋蓝";
 "Forest" = "森林绿";
 "Rose" = "玫瑰紫";
+
+"Update channel" = "更新频道";
+"Stable" = "正式版（Stable）";
+"Beta" = "测试版（Beta）";
+"Local build" = "本地开发版";
+"Beta build" = "测试版";
+"Stable build" = "正式版";
+"Promoted to Stable" = "已转为正式版";
+"Checking for updates…" = "正在检查更新…";
+"Already on this version." = "当前版本与此频道相同。";
+"Check for updates to refresh this channel." = "请检查此频道的版本信息。";
+"Ahead of Stable. Waiting for a newer release." = "当前版本比正式版新，后续可更新至更高版本。";
+"Ahead of both channels. No downgrade." = "当前版本比已发布的版本新，无需降级。";

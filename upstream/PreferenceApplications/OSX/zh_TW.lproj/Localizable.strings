@@ -120,3 +120,16 @@
 "Ocean" = "海洋藍";
 "Forest" = "森林綠";
 "Rose" = "玫瑰紫";
+
+"Update channel" = "更新頻道";
+"Stable" = "正式版（Stable）";
+"Beta" = "測試版（Beta）";
+"Local build" = "本機開發版";
+"Beta build" = "測試版";
+"Stable build" = "正式版";
+"Promoted to Stable" = "已轉為正式版";
+"Checking for updates…" = "正在檢查更新…";
+"Already on this version." = "目前使用的版本與此頻道相同。";
+"Check for updates to refresh this channel." = "按「立刻檢查」取得此頻道的版本資訊。";
+"Ahead of Stable. Waiting for a newer release." = "目前版本比正式版新。下次推出更高版本時即可更新。";
+"Ahead of both channels. No downgrade." = "目前版本比已發布的版本新，無須降版。";

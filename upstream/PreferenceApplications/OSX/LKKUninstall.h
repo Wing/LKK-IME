@@ -16,6 +16,7 @@ static NSArray *LKKUninstallCachePaths(NSString *library) {
         [paths addObject:[library stringByAppendingPathComponent:[@"Saved Application State" stringByAppendingPathComponent:[identifier stringByAppendingString:@".savedState"]]]];
     }
     [paths addObject:[library stringByAppendingPathComponent:@"Preferences/io.github.wing.lkkime.UpdateCheck.plist"]];
+    [paths addObject:[library stringByAppendingPathComponent:@"Preferences/io.github.wing.lkkime.BetaUpdateCheck.plist"]];
     return paths;
 }
 

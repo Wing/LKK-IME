@@ -24,3 +24,22 @@ keys, Apple credentials or developer-account secrets.
 The existing manifest intentionally identifies the latest downloadable
 release, not the development version. Do not advertise a new manifest
 until the matching immutable asset is published.
+
+## Promote a tested build
+
+Use short-lived feature branches and a reviewed main branch. Tag the exact
+candidate commit. If main advances during testing, use a release branch only
+when fixes must be isolated. Every changed package needs a new, increasing
+numeric version and tag. Reserve odd and even patch numbers equally.
+
+The signed build defaults to Beta origin. Set LKK_DISTRIBUTION=stable for
+a direct Stable build. The origin is stored in the signed Preferences helper.
+Publish the notarized package once as a GitHub pre-release under vX.Y.Z with
+asset name LKK-IME-arm64.pkg. Point version-beta.json on main to its version
+and SHA-256. Stable clients continue to read version.json.
+
+After acceptance, mark that release as final and copy its exact version and
+SHA-256 into version.json. Keep the original asset and tag. Never rebuild
+or replace the package during promotion. Verify both feeds and the downloaded
+digest. A Beta client already on the promoted version needs no reinstall.
+Switching to Stable while ahead waits for a higher Stable version.

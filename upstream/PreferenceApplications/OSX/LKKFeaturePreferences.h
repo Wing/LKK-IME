@@ -74,7 +74,8 @@ static void LKKMessage(NSString *title, NSString *detail) {
     NSString *text=self.editor.string ?: @""; NSRange selected=self.editor.selectedRange;
     NSString *line=@""; if(text.length){NSUInteger index=MIN(selected.location,text.length-1);line=[text substringWithRange:[text lineRangeForRange:NSMakeRange(index,0)]];}
     if(!line.length)line=@"今天 {date}，現在 {time}";
-    NSString *expanded=LKKExpandPhrase([line stringByTrimmingCharactersInSet:[NSCharacterSet newlineCharacterSet]],[NSDate date]);
+    id entry = LKKQuickPhrasesFromEditor(line).firstObject;
+    NSString *expanded = entry ? LKKExpandPhrase(LKKQuickPhraseText(entry), [NSDate date]) : @"";
     self.preview.stringValue=[@"預覽：" stringByAppendingString:expanded];
 }
 - (void)textDidChange:(NSNotification *)notification { [self refreshPreview]; }
@@ -302,7 +303,11 @@ static void LKKMessage(NSString *title, NSString *detail) {
         else if([key isEqual:@"CandidateFontSize"])ok=[@[@18,@22,@26,@30,@36] containsObject:value];
         else if([key isEqual:@"CandidateAppearance"])ok=[@[@"classic",@"system",@"light",@"dark"] containsObject:value];
         else if([key isEqual:@"Theme"]){value=LKKValidatedTheme(value);ok=value!=nil;}
-        else if([@[@"QuickPhrases",@"CustomSymbols",@"FavoriteSymbols",@"EmojiFavorites"] containsObject:key]){BOOL emoji=[key isEqual:@"EmojiFavorites"];ok=[value isKindOfClass:[NSArray class]]&&[value count]<=(emoji?200:300); if(ok)for(id item in value)if(![item isKindOfClass:[NSString class]]||[item length]>(emoji?64:512)){ok=NO;break;}}
+        else if ([key isEqual:@"QuickPhrases"]) {
+            ok = [value isKindOfClass:[NSArray class]] && [value count] <= 300;
+            if (ok) for (id item in value) if (!LKKValidQuickPhrase(item)) { ok = NO; break; }
+        }
+        else if([@[@"CustomSymbols",@"FavoriteSymbols",@"EmojiFavorites"] containsObject:key]){BOOL emoji=[key isEqual:@"EmojiFavorites"];ok=[value isKindOfClass:[NSArray class]]&&[value count]<=(emoji?200:300); if(ok)for(id item in value)if(![item isKindOfClass:[NSString class]]||[item length]>(emoji?64:512)){ok=NO;break;}}
         else if([key isEqual:@"Shortcuts"]){ok=[value isKindOfClass:[NSDictionary class]]; if(ok)for(id k in value)if(![@[@"EmojiSearch",@"EmojiBrowse",@"Symbols",@"Conversion",@"FullWidth",@"TemporaryEnglish",@"SpacingBypass"] containsObject:k]||![value[k] isKindOfClass:[NSString class]]||[value[k] length]!=1||[value[k] characterAtIndex:0]<32||[value[k] characterAtIndex:0]>126){ok=NO;break;}}
         else if([key isEqual:@"AppProfiles"]){ok=[value isKindOfClass:[NSDictionary class]]&&[value count]<=200; NSDictionary *allowed=@{@"Style":@[@"follow",@"vertical",@"horizontal"],@"Emoji":@[@"follow",@"on",@"off"],@"Appearance":@[@"follow",@"classic",@"system",@"light",@"dark"],@"FontSize":@[@0,@18,@22,@26,@30,@36],@"Spacing":@[@"follow",@"off"]}; if(ok)for(id k in value){id profile=value[k];if(![k isKindOfClass:[NSString class]]||![profile isKindOfClass:[NSDictionary class]]||[k length]>255){ok=NO;break;} for(id field in profile){if(![allowed[field] containsObject:profile[field]]){ok=NO;break;}}if(!ok)break;}}
         if(!ok){LKKMessage(@"設定檔包含無效資料",nil);return;} validated[key]=value;
@@ -339,7 +344,7 @@ static void LKKMessage(NSString *title, NSString *detail) {
     NSTextView *editor = [[[NSTextView alloc] initWithFrame:[[scroll contentView] bounds]] autorelease];
     [editor setRichText:NO];
     [editor setFont:[NSFont systemFontOfSize:14]];
-    [editor setString:[LKKFeatureList(key) componentsJoinedByString:@"\n"]];
+    [editor setString:phrases ? LKKQuickPhrasesForEditor(LKKFeatureList(key)) : [LKKFeatureList(key) componentsJoinedByString:@"\n"]];
     [scroll setDocumentView:editor];
     [view addSubview:scroll];
     LKKPhraseVariableEditor *controller=nil;
@@ -352,9 +357,16 @@ static void LKKMessage(NSString *title, NSString *detail) {
         NSTextField *preview=[NSTextField wrappingLabelWithString:@""];preview.frame=NSMakeRect(0,5,width,91);preview.font=[NSFont systemFontOfSize:15];[view addSubview:preview];controller.preview=preview;editor.delegate=controller;[controller refreshPreview];
     }
     NSAlert *alert = LKKDialog([sender title],view,NO);
-    if([key isEqualToString:@"QuickPhrases"])alert.informativeText=@"每行一個短語。例如：今天 {date}，現在 {time}。儲存後從一點通 → 快速短語選取，即會展開日期、時間。";
-    if ([alert runModal] == NSAlertFirstButtonReturn)
-        LKKSetFeatureValue(key,LKKNormalizeLines([editor string],300,[key isEqualToString:@"QuickPhrases"] ? 512 : 64));
+    if (phrases)
+        alert.informativeText = @"每行可直接輸入短語，或加上分類與縮寫，例如 [開發 | cli] 命令列介面 CLI。儲存後，從一點通的「搜尋快速短語」輸入開發或 cli 即可找到。日期變數會在使用時展開。";
+    while ([alert runModal] == NSAlertFirstButtonReturn) {
+        NSArray *entries = phrases ? LKKQuickPhrasesFromEditor(editor.string) : LKKNormalizeLines(editor.string, 300, 64);
+        if (entries) {
+            LKKSetFeatureValue(key, entries);
+            break;
+        }
+        LKKMessage(@"快速短語格式無效", @"最多 300 條。短語最多 512 字元，分類與縮寫各最多 64 字元，請確認標記及短語內容。");
+    }
     editor.delegate=nil;
 }
 

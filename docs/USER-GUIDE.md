@@ -116,6 +116,13 @@ sample preview, import/export contrast-checked themes and migrate primary native
 and advanced settings (a combined backup archive is also available). Quick phrase variables
 expand when selected. Theme presets and live candidate font preview are available in the theme editor.
 
+Quick phrases can also use the format `[category | alias] phrase`. For example,
+save `[Development | cli] 命令列介面 CLI` and search for `cli` in One-Key →
+Search Quick Phrases. Exact aliases appear first. Leave either label empty to
+use the other one. To preserve a literal phrase starting with `[` or a
+backslash, prefix it with a backslash in the editor. Restore tagged phrases
+with LKK 0.5.1 or later.
+
 One-Key adds a local calculator (`128*1.05`), units (`10 km mi`), temperature (`32 f c`), Unicode (`U+1F49C`)
 and reference currency conversions (`100 USD TWD`). Explicitly update the fixed
 TWD reference table in Advanced Features first. [Frankfurter](https://frankfurter.dev/)
@@ -162,6 +169,8 @@ To use the combined wing and mode capsule (B), first move the native input-sourc
 If macOS places the status item in the hidden menu-bar section, expand it and Command-drag the LKK item into the visible area.
 Opening Currency Conversion refreshes the fixed TWD reference table if the
 cache is older than two hours. The request contains no input or amount.
+
+Stable is the default. Beta also checks `version-beta.json` and offers the higher version. Choose the channel in Software Update, which refreshes automatically when changed. A missing Beta feed falls back to Stable. Switching channels never installs an older version.
 
 Software Update checks the GitHub release manifest. A package must pass
 the checksum, macOS trust and signing-team checks before it opens automatically.

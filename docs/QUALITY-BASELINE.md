@@ -3,6 +3,35 @@
 This is a development-build baseline, not a final signed-release assessment.
 The synthetic fixtures use no personal dictionaries or real input text.
 
+## 0.5.1
+
+The expanded synthetic corpus compares the 0.5.0 model and the 0.5.1 model
+through the same standard Bopomofo composition path.
+
+| Corpus | 0.5.0 top prediction | 0.5.1 top prediction |
+| --- | ---: | ---: |
+| Common phrases | 12/12 | 12/12 |
+| Isolated homophones | 2/4 | 2/4 |
+| Context phrases | 5/7 | 7/7 |
+| Proper names | 4/4 | 4/4 |
+
+The missing collocations were absent from the pinned source vocabulary.
+A short curated list adds bounded weights for exact adjacent phrase
+pairs. For example, `行使` favors `權利`, and `數學` favors `公式`.
+Common phrases, context phrases and proper names now have automated
+regression assertions. The isolated homophone score is descriptive because
+either reading can be valid without context. The context suite includes cases
+used during development, so it measures regressions on those cases rather
+than accuracy on unseen text. Local learning and explicit candidate overrides
+retain their existing precedence.
+
+Quick phrase tests cover legacy text (including literal bracket prefixes),
+tagged entry serialization, exact alias ordering, category matching, date
+expansion and rejection of invalid fields. The search reads the saved
+local list only. Its query and alias data do not enter the manifest or
+reference-rate request paths. No live input, cloud sync or production trust
+assessment is implied by these tests.
+
 ## 0.5.0
 
 `scripts/build.sh` and isolated tests pass. The initial hand-authored corpus

@@ -14,6 +14,9 @@ stage=$(mktemp -d "${TMPDIR:-/tmp}/lkk-release.XXXXXX")
 ditto -x -k build/artifacts/LKK-IME-arm64.zip "$stage"
 app="$stage/LKK.app"
 test -d "$app/Contents/MacOS"
+distribution=${LKK_DISTRIBUTION:-beta}
+case "$distribution" in beta|stable) ;; *) exit 2 ;; esac
+/usr/libexec/PlistBuddy -c "Add :LKKDistribution string $distribution" "$app/Contents/SharedSupport/Preferences.app/Contents/Info.plist"
 while IFS= read -r -d '' child; do
     codesign --force --options runtime --timestamp --sign "$LKK_APPLICATION_IDENTITY" "$child"
 done < <(find "$app/Contents" -depth -type d \( -name '*.app' -o -name '*.bundle' -o -name '*.framework' \) -print0)

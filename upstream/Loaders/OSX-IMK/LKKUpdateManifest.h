@@ -8,9 +8,24 @@ static NSString *LKKUpdateSettingsPath(NSString *name)
     return [[NSHomeDirectory() stringByAppendingPathComponent:@"Library/Preferences"] stringByAppendingPathComponent:name];
 }
 
-static NSString *LKKUpdateCachePath(void)
+static CFStringRef const LKKChannelDomain = CFSTR("io.github.wing.lkkime.features");
+
+static BOOL LKKUseBetaUpdates(void)
 {
-    return LKKUpdateSettingsPath(@"io.github.wing.lkkime.UpdateCheck.plist");
+    CFPreferencesAppSynchronize(LKKChannelDomain);
+    id value = [(id)CFPreferencesCopyAppValue(CFSTR("UpdateChannel"), LKKChannelDomain) autorelease];
+    return [value isEqual:@"beta"];
+}
+
+static NSURL *LKKManifestURL(BOOL beta)
+{
+    NSString *base = @"https://raw.githubusercontent.com/Wing/LKK-IME/main/";
+    return [NSURL URLWithString:[base stringByAppendingString:beta ? @"version-beta.json" : @"version.json"]];
+}
+
+static NSString *LKKUpdateCachePath(BOOL beta)
+{
+    return LKKUpdateSettingsPath(beta ? @"io.github.wing.lkkime.BetaUpdateCheck.plist" : @"io.github.wing.lkkime.UpdateCheck.plist");
 }
 
 static BOOL LKKValidVersion(NSString *version)
@@ -48,21 +63,68 @@ static BOOL LKKCheckOnLaunchEnabled(void)
     return [[settings objectForKey:@"ShouldCheckUpdateOnLaunch"] isEqual:@"true"];
 }
 
-static void LKKFetchUpdateManifest(void (^completion)(NSDictionary *))
+static NSDictionary *LKKPreferredManifest(NSDictionary *stable, NSDictionary *preview)
+{
+    if (!stable) return preview;
+    if (!preview) return stable;
+    if ([preview[@"version"] isEqual:stable[@"version"]] &&
+        ![preview[@"sha256"] isEqual:stable[@"sha256"]]) return nil;
+    return [preview[@"version"] compare:stable[@"version"] options:NSNumericSearch] == NSOrderedDescending ? preview : stable;
+}
+
+static NSString *LKKUpdateMessage(NSString *current, NSString *latest, BOOL beta)
+{
+    if (!LKKValidVersion(latest)) return @"Check for updates to refresh this channel.";
+    switch ([latest compare:current options:NSNumericSearch]) {
+        case NSOrderedDescending: return @"New version available";
+        case NSOrderedAscending: return beta ? @"Ahead of both channels. No downgrade." : @"Ahead of Stable. Waiting for a newer release.";
+        default: return @"Already on this version.";
+    }
+}
+
+static void LKKReadManifest(BOOL beta, void (^completion)(NSDictionary *, BOOL))
 {
     NSURLSessionConfiguration *configuration = [NSURLSessionConfiguration ephemeralSessionConfiguration];
     configuration.timeoutIntervalForRequest = 20;
     configuration.timeoutIntervalForResource = 30;
     NSURLSession *session = [NSURLSession sessionWithConfiguration:configuration];
-    NSURL *url = [NSURL URLWithString:@"https://raw.githubusercontent.com/Wing/LKK-IME/main/version.json"];
+    NSURL *url = LKKManifestURL(beta);
     [[session dataTaskWithURL:url completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
         NSDictionary *manifest = nil;
         if (!error && [response isKindOfClass:[NSHTTPURLResponse class]] && [(NSHTTPURLResponse *)response statusCode] == 200 && [[[response URL] scheme] isEqualToString:@"https"]) {
             manifest = LKKParseUpdateManifest(data);
-            if (manifest) [manifest writeToFile:LKKUpdateCachePath() atomically:YES];
+
         }
-        if (completion) completion(manifest);
+        BOOL missing = !error && [response isKindOfClass:[NSHTTPURLResponse class]]
+            && [(NSHTTPURLResponse *)response statusCode] == 404;
+        completion(manifest, missing);
         [session finishTasksAndInvalidate];
     }] resume];
+}
+
+static void LKKFetchUpdateManifest(void (^completion)(NSDictionary *))
+{
+    BOOL beta = LKKUseBetaUpdates();
+    void (^finish)(NSDictionary *) = ^(NSDictionary *result) {
+        if (result) [result writeToFile:LKKUpdateCachePath(beta) atomically:YES];
+        if (completion) completion(result);
+    };
+    LKKReadManifest(NO, ^(NSDictionary *stable, BOOL missing) {
+        if (!beta || !stable) {
+            finish(stable);
+            return;
+        }
+        LKKReadManifest(YES, ^(NSDictionary *preview, BOOL unpublished) {
+            NSDictionary *chosen = LKKPreferredManifest(stable, preview);
+            if (!chosen || (!preview && !unpublished)) {
+                finish(nil);
+                return;
+            }
+            NSMutableDictionary *result = [NSMutableDictionary dictionaryWithDictionary:chosen];
+            result[@"preview"] = @(chosen == preview);
+            result[@"stableVersion"] = stable[@"version"];
+            finish(result);
+        });
+    });
 }
 #endif

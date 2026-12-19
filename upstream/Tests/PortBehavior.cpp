@@ -78,11 +78,52 @@ static void measureCandidateBaseline(PVLoaderContext& context) {
         {"會議",{"ㄏㄨㄟˋ","ㄧˋ"}},{"學習",{"ㄒㄩㄝˊ","ㄒㄧˊ"}},{"輸入法",{"ㄕㄨ","ㄖㄨˋ","ㄈㄚˇ"}},
         {"電腦",{"ㄉㄧㄢˋ","ㄋㄠˇ"}},{"快樂",{"ㄎㄨㄞˋ","ㄌㄜˋ"}},{"朋友",{"ㄆㄥˊ","ㄧㄡˇ"}}
     };
-    size_t exact=0;const auto* layout=BopomofoKeyboardLayout::StandardLayout();
-    for(const auto& sample:corpus){context.clear();for(const auto& reading:sample.second){auto syllable=BPMF::FromComposedString(reading);auto keys=layout->keySequenceFromSyllable(syllable);for(char key:keys)require(press(context,key),"Synthetic candidate key failed");if(!syllable.toneMarkerComponent())require(press(context,' '),"Synthetic first tone failed");}
-        const std::string actual=context.composingText()->composedText();if(actual==sample.first)exact++;else std::cout<<"METRIC: candidate mismatch expected="<<sample.first<<" actual="<<actual<<'\n';}
-    context.clear();std::cout<<"METRIC: synthetic phrase top prediction "<<exact<<"/"<<corpus.size()<<'\n';
-    require(exact==corpus.size(),"Known synthetic phrase baseline regressed");
+    using Sample = std::pair<std::string, std::vector<std::string>>;
+    const std::vector<Sample> homophones = {
+        {"權利", {"ㄑㄩㄢˊ","ㄌㄧˋ"}}, {"試驗", {"ㄕˋ","ㄧㄢˋ"}},
+        {"公式", {"ㄍㄨㄥ","ㄕˋ"}}, {"聚會", {"ㄐㄩˋ","ㄏㄨㄟˋ"}}
+    };
+    const std::vector<Sample> contextPhrases = {
+        {"行使權利", {"ㄒㄧㄥˊ","ㄕˇ","ㄑㄩㄢˊ","ㄌㄧˋ"}},
+        {"掌握權力", {"ㄓㄤˇ","ㄨㄛˋ","ㄑㄩㄢˊ","ㄌㄧˋ"}},
+        {"進行試驗", {"ㄐㄧㄣˋ","ㄒㄧㄥˊ","ㄕˋ","ㄧㄢˋ"}},
+        {"公開實驗", {"ㄍㄨㄥ","ㄎㄞ","ㄕˊ","ㄧㄢˋ"}},
+        {"數學公式", {"ㄕㄨˋ","ㄒㄩㄝˊ","ㄍㄨㄥ","ㄕˋ"}},
+        {"安排聚會", {"ㄢ","ㄆㄞˊ","ㄐㄩˋ","ㄏㄨㄟˋ"}},
+        {"明天早上一起開會", {"ㄇㄧㄥˊ","ㄊㄧㄢ","ㄗㄠˇ","ㄕㄤˋ","ㄧˋ","ㄑㄧˇ","ㄎㄞ","ㄏㄨㄟˋ"}}
+    };
+    const std::vector<Sample> properNames = {
+        {"台北車站", {"ㄊㄞˊ","ㄅㄟˇ","ㄔㄜ","ㄓㄢˋ"}},
+        {"日月潭", {"ㄖˋ","ㄩㄝˋ","ㄊㄢˊ"}},
+        {"中央研究院", {"ㄓㄨㄥ","ㄧㄤ","ㄧㄢˊ","ㄐㄧㄡˋ","ㄩㄢˋ"}},
+        {"台灣銀行", {"ㄊㄞˊ","ㄨㄢ","ㄧㄣˊ","ㄏㄤˊ"}}
+    };
+    const auto* layout = BopomofoKeyboardLayout::StandardLayout();
+    const auto measure = [&](const char* label, const std::vector<Sample>& samples) {
+        size_t exact = 0;
+        for (const auto& sample : samples) {
+            context.clear();
+            for (const auto& reading : sample.second) {
+                auto syllable = BPMF::FromComposedString(reading);
+                for (char key : layout->keySequenceFromSyllable(syllable))
+                    require(press(context, key), "Synthetic candidate key failed");
+                if (!syllable.toneMarkerComponent())
+                    require(press(context, ' '), "Synthetic first tone failed");
+            }
+            const auto actual = context.composingText()->composedText();
+            if (actual == sample.first)
+                ++exact;
+            else
+                std::cout << "METRIC: " << label << " expected=" << sample.first << " actual=" << actual << '\n';
+        }
+        context.clear();
+        std::cout << "METRIC: " << label << " top prediction " << exact << "/" << samples.size() << '\n';
+        return exact;
+    };
+    require(measure("common phrases", corpus) == corpus.size(), "Known synthetic phrase baseline regressed");
+    measure("homophones", homophones);
+    require(measure("context phrases", contextPhrases) == contextPhrases.size(), "Context disambiguation regressed");
+    require(measure("proper names", properNames) == properNames.size(), "Proper name baseline regressed");
 }
 
 static void setupUserDB(OVSQLiteConnection& db) {
@@ -189,6 +230,23 @@ int main(int argc, char** argv) {
         require(context->composingText()->composedCommittedText() == "你好", "Commit failed");
         context->composingText()->finishCommit();
         measureCandidateBaseline(*context);
+        size_t partialCommits = 0;
+        for (int i = 0; i < 24; ++i) {
+            for (char key : std::string("su3cl3")) {
+                require(press(*context, key), "Long composition key failed");
+                auto* buffer = context->composingText();
+                if (!buffer->isCommitted()) continue;
+                require(!buffer->isEmpty(), "Overflow must retain an editable suffix");
+                ++partialCommits;
+                buffer->finishCommit();
+            }
+        }
+        require(partialCommits > 1, "Expected repeated composition overflow");
+        require(press(*context, OVKeyCode::Return), "Long composition return failed");
+        require(context->composingText()->isCommitted() && context->composingText()->isEmpty(), "Final commit must close the pair");
+        context->composingText()->finishCommit();
+        context->clear();
+        std::cout << "PASS: long composition overflow segments " << partialCommits << std::endl;
 
         // The added suggestion must not alter native candidates or retain
         // any surrounding text: it is available only for a whole keyword.

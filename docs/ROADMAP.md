@@ -51,7 +51,13 @@ until an isolated prototype passes compatibility and mode-transition tests.
 - Local scheduled backup and portable migration share a checked snapshot format.
   Continuous opt-in iCloud synchronization is a separate proposal: conflict
   resolution, authenticated/encrypted transfer, explicit consent and privacy
-  review are required. Never sync the live SQLite database.
+  review are required. First evaluate explicit encrypted export of a portable
+  snapshot, with separate vocabulary and settings choices and a recovery
+  credential kept separately from the archive. A future opt-in sync prototype
+  should sync only authenticated, versioned snapshots, preserve conflicting
+  versions for review, and exercise offline edits, interrupted transfers,
+  rollback and recovery before automatic sync ships. Keep live SQLite and
+  learning caches outside the sync path.
 - Optional local prediction model only if measurable benefit outweighs memory,
   latency and power costs.
 - Opt-in AI assistant (BYOK or local model), separate from typing. Only

@@ -1103,7 +1103,9 @@ using namespace OpenVanilla;
             NSArray *items = LKKFeatureList([entry objectAtIndex:1]);
             if (items.count) [_mergedCannedMessagesArray addObject:@{@"Name":LFLSTR([entry objectAtIndex:0]),@"Messages":items}];
         }
-        NSArray *quickPhrases = LKKFeatureList(@"QuickPhrases");
+        NSMutableArray *quickPhrases = [NSMutableArray array];
+        for (id entry in LKKFeatureList(@"QuickPhrases"))
+            if (LKKValidQuickPhrase(entry)) [quickPhrases addObject:LKKQuickPhraseText(entry)];
         if (quickPhrases.count)
             [_mergedCannedMessagesArray addObject:@{@"Name":LFLSTR(@"Quick phrases"),@"Messages":quickPhrases}];
 	

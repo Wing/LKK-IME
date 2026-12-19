@@ -66,6 +66,7 @@ static NSString *LKKUnicodeCharacter(NSString *input) {
 }
 static NSArray *LKKPhraseVariables(void) { return @[@[@"{date}",@"日期",@"yyyy-MM-dd"],@[@"{time}",@"時間",@"HH:mm"],@[@"{datetime}",@"日期與時間",@"yyyy-MM-dd HH:mm"],@[@"{year}",@"年份",@"yyyy"],@[@"{month}",@"月份",@"MM"],@[@"{day}",@"日期數字",@"dd"],@[@"{weekday}",@"星期",@"EEEE"],@[@"{tomorrow}",@"明天",@"yyyy-MM-dd"],@[@"{yesterday}",@"昨天",@"yyyy-MM-dd"],@[@"{date_slash}",@"日期（斜線）",@"yyyy/MM/dd"],@[@"{date_zh}",@"中文日期",@"yyyy年M月d日"]]; }
 static NSString *LKKExpandPhrase(NSString *phrase, NSDate *date) {
+    if (![phrase containsString:@"{"]) return phrase;
     NSDateFormatter *formatter=[[[NSDateFormatter alloc] init] autorelease];
     formatter.locale=[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease];
     formatter.calendar=[[[NSCalendar alloc] initWithCalendarIdentifier:NSCalendarIdentifierGregorian] autorelease];
@@ -77,15 +78,85 @@ static NSString *LKKExpandPhrase(NSString *phrase, NSDate *date) {
     }
     return phrase;
 }
-static NSArray *LKKSearchQuickPhrases(NSArray *phrases, NSString *query, NSDate *date) {
-    query=[query stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]?:@"";
-    if(query.length>128)return @[];
-    NSMutableArray *result=[NSMutableArray array];
-    for(id phrase in phrases)if([phrase isKindOfClass:[NSString class]]&&[phrase length]&&[phrase length]<=512){
-        NSString *expanded=LKKExpandPhrase(phrase,date);
-        if(!query.length||[phrase rangeOfString:query options:NSCaseInsensitiveSearch].location!=NSNotFound||[expanded rangeOfString:query options:NSCaseInsensitiveSearch].location!=NSNotFound){[result addObject:expanded];if(result.count>=300)break;}
+static BOOL LKKValidPhraseField(id value, NSUInteger limit) {
+    return [value isKindOfClass:[NSString class]] && [value length] <= limit
+        && [value rangeOfCharacterFromSet:[NSCharacterSet newlineCharacterSet]].location == NSNotFound
+        && [value rangeOfString:@"\t"].location == NSNotFound;
+}
+static BOOL LKKValidQuickPhrase(id entry) {
+    if ([entry isKindOfClass:[NSString class]]) return [entry length] <= 512;
+    if (![entry isKindOfClass:[NSDictionary class]] || [entry count] != 3) return NO;
+    return LKKValidPhraseField(entry[@"Text"], 512) && [entry[@"Text"] length]
+        && LKKValidPhraseField(entry[@"Category"], 64) && LKKValidPhraseField(entry[@"Alias"], 64)
+        && ([entry[@"Category"] length] || [entry[@"Alias"] length])
+        && [entry[@"Category"] rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"|]"]].location == NSNotFound
+        && [entry[@"Alias"] rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"|]"]].location == NSNotFound;
+}
+static NSString *LKKQuickPhraseText(id entry) {
+    return [entry isKindOfClass:[NSDictionary class]] ? entry[@"Text"] : entry;
+}
+static NSArray *LKKQuickPhrasesFromEditor(NSString *source) {
+    NSMutableArray *entries = [NSMutableArray array];
+    NSCharacterSet *spaces = [NSCharacterSet whitespaceCharacterSet];
+    for (NSString *line in [source componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+        id entry = [line stringByTrimmingCharactersInSet:spaces];
+        if ([entry hasPrefix:@"\\"]) {
+            entry = [entry substringFromIndex:1];
+        } else if ([entry hasPrefix:@"["]) {
+            NSRange end = [entry rangeOfString:@"]"];
+            if (end.location != NSNotFound && (NSMaxRange(end) == [entry length] || [entry characterAtIndex:NSMaxRange(end)] == ' ')) {
+                NSArray *labels = [[entry substringWithRange:NSMakeRange(1, end.location - 1)] componentsSeparatedByString:@"|"];
+                if (labels.count == 2) {
+                    NSString *category = [labels[0] stringByTrimmingCharactersInSet:spaces];
+                    NSString *alias = [labels[1] stringByTrimmingCharactersInSet:spaces];
+                    NSString *body = [[entry substringFromIndex:NSMaxRange(end)] stringByTrimmingCharactersInSet:spaces];
+                    entry = @{@"Category":category, @"Alias":alias, @"Text":body};
+                }
+            }
+        }
+        if (!LKKValidQuickPhrase(entry)) return nil;
+        if ([LKKQuickPhraseText(entry) length] && ![entries containsObject:entry]) [entries addObject:entry];
+        if (entries.count > 300) return nil;
     }
-    return result;
+    return entries;
+}
+static NSString *LKKQuickPhrasesForEditor(NSArray *entries) {
+    NSMutableArray *lines = [NSMutableArray array];
+    for (id entry in entries) {
+        if (!LKKValidQuickPhrase(entry)) continue;
+        if ([entry isKindOfClass:[NSDictionary class]])
+            [lines addObject:[NSString stringWithFormat:@"[%@ | %@] %@", entry[@"Category"], entry[@"Alias"], entry[@"Text"]]];
+        else if ([entry hasPrefix:@"["] || [entry hasPrefix:@"\\"])
+            [lines addObject:[@"\\" stringByAppendingString:entry]];
+        else
+            [lines addObject:entry];
+    }
+    return [lines componentsJoinedByString:@"\n"];
+}
+static NSArray *LKKSearchQuickPhrases(NSArray *phrases, NSString *query, NSDate *date) {
+    query = [query stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] ?: @"";
+    if (query.length > 128) return @[];
+    NSMutableOrderedSet *exact = [NSMutableOrderedSet orderedSet];
+    NSMutableOrderedSet *matches = [NSMutableOrderedSet orderedSet];
+    for (id entry in phrases) {
+        if (!LKKValidQuickPhrase(entry)) continue;
+        NSString *body = LKKQuickPhraseText(entry);
+        if (!body.length) continue;
+        NSString *expanded = LKKExpandPhrase(body, date);
+        BOOL tagged = [entry isKindOfClass:[NSDictionary class]];
+        NSString *alias = tagged ? entry[@"Alias"] : @"";
+        NSString *category = tagged ? entry[@"Category"] : @"";
+        if (query.length && alias.length && [alias caseInsensitiveCompare:query] == NSOrderedSame) {
+            [exact addObject:expanded];
+        } else if (!query.length || [body rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound
+                   || [expanded rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound
+                   || [alias rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound
+                   || [category rangeOfString:query options:NSCaseInsensitiveSearch].location != NSNotFound) {
+            [matches addObject:expanded];
+        }
+    }
+    [exact unionOrderedSet:matches];
+    return [exact.array subarrayWithRange:NSMakeRange(0, MIN(exact.count, 300))];
 }
 // Only a fixed public rate table is downloaded. Amounts/queries are never transmitted.
 static NSDictionary *LKKParseRates(NSData *data) {

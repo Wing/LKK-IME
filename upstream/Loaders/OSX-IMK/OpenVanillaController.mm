@@ -13,6 +13,7 @@
 
 #import "LFUtilities.h"
 #import "LKKFeatureSettings.h"
+#import "LKKPairedText.h"
 #import "LKKBrandAppearance.h"
 #import "LKKModeIcon.h"
 #import "LKKEmojiCatalog.h"
@@ -513,16 +514,13 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
 	
     if ([_composingBuffer length] || _lkkPairOpen) {
         
-        if (_updateCommitStringBeforeCommit) {
+        BOOL continues = _lkkPairOpen && _commitFromOurselves && !_context->composingText()->isEmpty();
+        if (_updateCommitStringBeforeCommit && !continues) {
             PVCombinedUTF16TextBuffer::SegmentPairVector emptyPairs;
-            [self _updateClient:sender cursorPosition:[_composingBuffer length] segmentPairs:emptyPairs];            
+            [self _updateClient:sender cursorPosition:[_composingBuffer length] segmentPairs:emptyPairs];
         }
-        
-        // NSLog(@"buffer has something: %@", _composingBuffer);
-		
-		// instead of commit what's remaining on compsing buffer, we ask for residues
-        NSString *committed=_lkkPairOpen?[NSString stringWithFormat:@"%@%@%@",_lkkPairOpen,_composingBuffer,_lkkPairClose]:_composingBuffer;
-        [self lkkClearPair];
+        NSString *committed = LKKPairedSegment(&_lkkPairOpen, _lkkPairClose, _composingBuffer, continues);
+        if (!continues) [self lkkClearPair];
         [self lkkInsert:committed sender:sender];
         [_composingBuffer setString:@""];
     }
@@ -708,6 +706,11 @@ static void LKKShowModeIndicator(BOOL visible, BOOL english) {
         BOOL panelActive=_context->candidateService()->accessVerticalCandidatePanel()->isVisible() || _context->candidateService()->accessHorizontalCandidatePanel()->isVisible();
         if (_lkkPairOpen && emptyComposition && !panelActive) {
             if ([event keyCode]==51 || [event keyCode]==53) {
+                if (!_lkkPairOpen.length) {
+                    [self commitComposition:sender];
+                    [self _resetUI];
+                    return YES;
+                }
                 [self lkkClearPair]; [_composingBuffer setString:@""]; [sender setMarkedText:@"" selectionRange:NSMakeRange(0,0) replacementRange:NSMakeRange(NSNotFound,NSNotFound)]; [self _resetUI]; return YES;
             }
             if ([event keyCode]==36 || [event keyCode]==124) { [self commitComposition:sender]; [self _resetUI]; return YES; }

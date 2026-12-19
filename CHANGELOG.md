@@ -2,6 +2,24 @@
 
 Development history based on committed application metadata. Intermediate local trial builds without a distinct source revision are not separate releases. No milestone below implies notarized public distribution.
 
+## 0.5.4 — Unreleased
+
+- Keep paired punctuation around long compositions across buffer flushes.
+
+## 0.5.3 — Unreleased
+
+- Identify installed builds separately from update channels, refresh on channel changes and reject conflicting checksums for the same version.
+
+## 0.5.2 — Unreleased
+
+- Add opt-in Beta checks alongside Stable with separate caches and shared installer verification.
+
+## 0.5.1 — Unreleased
+
+- Add local categories and aliases to quick phrases, with exact alias matches listed first.
+- Add bounded context preferences for selected Traditional Chinese collocations.
+- Expand the synthetic candidate quality baseline to cover homophones, longer context and proper names.
+
 ## 0.5.0 — Unreleased
 
 - Compact the Emoji grid while retaining labeled tiles, navigation and favorites.
